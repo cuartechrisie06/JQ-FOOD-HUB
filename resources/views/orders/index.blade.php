@@ -12,14 +12,35 @@
     <div class="card overflow-hidden mb-4">
         <div class="table-responsive">
             <table class="table align-middle mb-0">
-                <thead class="bg-light"><tr><th>Event date</th><th>Package</th><th>Guests</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                <thead class="bg-light"><tr><th>Event date</th><th>Package &amp; Venue</th><th>Estimate</th><th>Status</th><th class="text-end">Action</th></tr></thead>
                 <tbody>
                     @foreach($bookings as $booking)
+                        @php
+                            $estTotal = $booking->computeTotal();
+                            $estDown = $booking->computeDownpayment();
+                        @endphp
                         <tr>
-                            <td><div class="fw-semibold text-dark">{{ $booking->calendar->slot_date->format('M j, Y') }}</div><div class="small text-muted">{{ $booking->event_type }} &middot; {{ substr($booking->event_time, 0, 5) }}</div></td>
-                            <td>{{ $booking->foodPackage->package_name }}@if($booking->drink_option)<div class="small text-muted">{{ $booking->drink_option }}</div>@endif</td>
-                            <td>{{ $booking->guest_count }} pax</td>
-                            <td>@include('partials.status-badge', ['status' => $booking->status === 'Pending' ? 'Pending review' : $booking->status])</td>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ $booking->calendar->slot_date->format('M j, Y') }}</div>
+                                <div class="small text-muted">{{ $booking->event_type }} &middot; {{ substr($booking->event_time, 0, 5) }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ $booking->foodPackage->package_name }}</div>
+                                <div class="small text-muted">
+                                    {{ $booking->guest_count }} pax @if($booking->drink_option)&middot; {{ $booking->drink_option }}@endif
+                                </div>
+                                <div class="small text-muted"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ $booking->event_location }}</div>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="fw-bold text-dark">₱{{ number_format($estTotal, 2) }}</div>
+                                <div class="small text-muted">50% DP: ₱{{ number_format($estDown, 2) }}</div>
+                            </td>
+                            <td>
+                                @include('partials.status-badge', ['status' => $booking->status === 'Pending' ? 'Pending review' : $booking->status])
+                                @if($booking->status === 'Rejected' && $booking->rejection_reason)
+                                    <div class="small text-danger mt-1">Reason: {{ $booking->rejection_reason }}</div>
+                                @endif
+                            </td>
                             <td class="text-end">
                                 @if($booking->status === 'Pending')
                                     <form method="POST" action="{{ route('catering.bookings.cancel', $booking) }}" data-confirm="Cancel this pending catering request? Your selected date will be released." data-confirm-label="Yes, cancel request">

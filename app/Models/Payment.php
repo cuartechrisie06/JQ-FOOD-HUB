@@ -13,7 +13,7 @@ class Payment extends Model
 
     protected $fillable = [
         'order_id', 'verified_by', 'payment_method', 'payment_type', 'amount',
-        'reference_no', 'proof_image', 'status', 'submitted_at', 'verified_at',
+        'reference_no', 'proof_image', 'status', 'rejection_reason', 'submitted_at', 'verified_at',
     ];
 
     protected function casts(): array

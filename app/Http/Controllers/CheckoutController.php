@@ -7,9 +7,12 @@ use App\Models\AvailabilityCalendar;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -22,43 +25,62 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->withErrors(['cart' => 'Your cart is empty.']);
         }
 
-        $products = Product::whereIn('product_id', array_keys($cart))->get()->keyBy('product_id');
-        $maxLeadTime = (int) $products->max('lead_time_days');
-        $items = collect($cart)->map(function ($quantity, $productId) use ($products) {
-            $product = $products->get($productId);
+        $products = Product::with('category')
+            ->whereIn('product_id', array_keys($cart))
+            ->get()
+            ->keyBy('product_id');
 
-            return $product ? [
-                'product' => $product,
-                'quantity' => (int) $quantity,
-                'subtotal' => (int) $quantity * (float) $product->unit_price,
-            ] : null;
-        });
-
-        if ($items->contains(null)) {
+        if ($products->count() !== count($cart)) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'A product in your cart no longer exists. Remove it before checkout.']);
         }
 
-        if ($items->contains(fn ($item) => ! $item['product']->is_available)) {
+        if ($products->contains(fn (Product $product) => ! $product->is_available || $product->stock_qty <= 0)) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'Unavailable products must be removed before checkout.']);
         }
 
+        foreach ($cart as $productId => $quantity) {
+            $product = $products->get($productId);
+            if ((int) $quantity > $product->stock_qty) {
+                return redirect()->route('cart.index')->withErrors([
+                    'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
+                ]);
+            }
+        }
+
+        $summary = $this->summarizeCart($products, $cart, auth()->user());
+        $checkoutToken = Str::random(32);
+        request()->session()->put('checkout_token', $checkoutToken);
+
         return view('orders.checkout', [
-            'items' => $items,
-            'total' => $items->sum('subtotal'),
+            'items' => collect($summary['lines']),
+            'total' => $summary['total'],
+            'orderType' => $summary['order_type'],
+            'downpayment' => $summary['downpayment'],
+            'remainingBalance' => $summary['remaining_balance'],
+            'amountDueNow' => $summary['amount_due_now'],
             'defaultAddress' => auth()->user()->address,
-            'minimumDate' => today()->addDays($maxLeadTime)->toDateString(),
+            'minimumDate' => today()->addDays($summary['max_lead_time'])->toDateString(),
+            'checkoutToken' => $checkoutToken,
         ]);
     }
 
     public function store(CheckoutRequest $request): RedirectResponse
     {
+        $submittedToken = $request->input('checkout_token');
+        $sessionToken = $request->session()->get('checkout_token');
+        if ($sessionToken !== null && $submittedToken !== null && ! hash_equals((string) $sessionToken, (string) $submittedToken)) {
+            return redirect()->route('orders.index')
+                ->with('status', 'This checkout form was already submitted. Please check your orders below.');
+        }
+
         $cart = $request->session()->get('cart', []);
         if ($cart === []) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'Your cart is empty.']);
         }
 
         $order = DB::transaction(function () use ($request, $cart) {
-            $products = Product::whereIn('product_id', array_keys($cart))
+            $products = Product::with('category')
+                ->whereIn('product_id', array_keys($cart))
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('product_id');
@@ -69,20 +91,39 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            if ($products->contains(fn (Product $product) => ! $product->is_available)) {
+            if ($products->contains(fn (Product $product) => ! $product->is_available || $product->stock_qty <= 0)) {
                 throw ValidationException::withMessages([
                     'cart' => 'Unavailable products must be removed before checkout.',
                 ]);
             }
 
-            $maxLeadTime = $products->max('lead_time_days');
+            foreach ($cart as $productId => $quantity) {
+                $product = $products->get($productId);
+                if ((int) $quantity > $product->stock_qty) {
+                    throw ValidationException::withMessages([
+                        'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
+                    ]);
+                }
+            }
+
+            $summary = $this->summarizeCart($products, $cart, $request->user());
+            $maxLeadTime = $summary['max_lead_time'];
             $fulfillmentDate = Carbon::parse($request->validated('fulfillment_date'))->startOfDay();
-            $earliestDate = today()->addDays((int) $maxLeadTime)->startOfDay();
+            $earliestDate = today()->addDays($maxLeadTime)->startOfDay();
 
             if ($fulfillmentDate->lt($earliestDate)) {
                 throw ValidationException::withMessages([
                     'fulfillment_date' => "The requested date must be at least {$maxLeadTime} day(s) from today.",
                 ]);
+            }
+
+            if ($fulfillmentDate->isToday()) {
+                $requestedDateTime = Carbon::parse($fulfillmentDate->toDateString().' '.$request->validated('fulfillment_time'));
+                if ($requestedDateTime->lt(now())) {
+                    throw ValidationException::withMessages([
+                        'fulfillment_time' => 'Please select a future time for same-day orders.',
+                    ]);
+                }
             }
 
             $calendar = AvailabilityCalendar::getOrCreateForDate($fulfillmentDate->toDateString());
@@ -96,36 +137,7 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            $totalCents = 0;
-            $containsPackedLunch = false;
-            $bulkQuantity = false;
-            $lines = [];
-
-            foreach ($cart as $productId => $quantity) {
-                $product = $products->get($productId);
-                $quantity = (int) $quantity;
-                $unitCents = (int) round((float) $product->unit_price * 100);
-                $subtotalCents = $unitCents * $quantity;
-                $totalCents += $subtotalCents;
-                $bulkQuantity = $bulkQuantity || $quantity >= 10;
-
-                if ($product->category()->whereIn('category_name', ['Packed Lunch', 'Packed Meals'])->exists()) {
-                    $containsPackedLunch = true;
-                }
-
-                $lines[] = [
-                    'product' => $product,
-                    'quantity' => $quantity,
-                    'unit_price' => $unitCents / 100,
-                    'subtotal' => $subtotalCents / 100,
-                ];
-            }
-
-            $customerIsBusiness = $request->user()->customer_type === 'Business';
-            $totalQuantity = array_sum(array_map('intval', $cart));
-            $orderType = $containsPackedLunch
-                ? 'Packed Lunch'
-                : (($bulkQuantity || ($customerIsBusiness && $totalQuantity >= 10)) ? 'Bulk' : 'Regular');
+            $orderType = $summary['order_type'];
             if (in_array($orderType, ['Bulk', 'Packed Lunch'], true)
                 && $calendar->bookedCount() >= $calendar->max_bookings) {
                 throw ValidationException::withMessages([
@@ -133,11 +145,9 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            $total = $totalCents / 100;
-            $downpayment = in_array($orderType, ['Bulk', 'Packed Lunch'], true)
-                ? round($total * 0.5, 2)
-                : 0;
-            $amountDueNow = $downpayment > 0 ? $downpayment : $total;
+            $total = $summary['total'];
+            $downpayment = $summary['downpayment'];
+            $amountDueNow = $summary['amount_due_now'];
             $deliveryAddress = $request->validated('fulfillment_method') === 'Delivery'
                 ? ($request->validated('delivery_address') ?: $request->user()->address)
                 : null;
@@ -162,7 +172,7 @@ class CheckoutController extends Controller
                 'created_at' => now(),
             ]);
 
-            foreach ($lines as $line) {
+            foreach ($summary['lines'] as $line) {
                 $order->items()->create([
                     'product_id' => $line['product']->product_id,
                     'package_id' => null,
@@ -188,8 +198,66 @@ class CheckoutController extends Controller
             return $order;
         });
 
-        $request->session()->forget('cart');
+        $request->session()->forget(['cart', 'checkout_token']);
 
         return redirect()->route('orders.confirmation', $order);
+    }
+
+    /**
+     * Compute cart line items, order type, down payment, and remaining balance.
+     *
+     * @param  Collection<int, Product>  $products
+     * @param  array<int, int>  $cart
+     */
+    private function summarizeCart(Collection $products, array $cart, User $user): array
+    {
+        $totalCents = 0;
+        $containsPackedLunch = false;
+        $bulkQuantity = false;
+        $lines = [];
+
+        foreach ($cart as $productId => $quantity) {
+            $product = $products->get($productId);
+            $quantity = (int) $quantity;
+            $unitCents = (int) round((float) $product->unit_price * 100);
+            $subtotalCents = $unitCents * $quantity;
+            $totalCents += $subtotalCents;
+            $bulkQuantity = $bulkQuantity || $quantity >= 10;
+
+            $categoryName = $product->category?->category_name;
+            if (in_array($categoryName, ['Packed Lunch', 'Packed Meals'], true)) {
+                $containsPackedLunch = true;
+            }
+
+            $lines[] = [
+                'product' => $product,
+                'quantity' => $quantity,
+                'unit_price' => $unitCents / 100,
+                'subtotal' => $subtotalCents / 100,
+            ];
+        }
+
+        $customerIsBusiness = $user->customer_type === 'Business';
+        $totalQuantity = array_sum(array_map('intval', $cart));
+        $orderType = $containsPackedLunch
+            ? 'Packed Lunch'
+            : (($bulkQuantity || ($customerIsBusiness && $totalQuantity >= 10)) ? 'Bulk' : 'Regular');
+
+        $total = $totalCents / 100;
+        $downpayment = in_array($orderType, ['Bulk', 'Packed Lunch'], true)
+            ? round($total * 0.5, 2)
+            : 0.0;
+        $amountDueNow = $downpayment > 0 ? $downpayment : $total;
+        $remainingBalance = max(0.0, round($total - $amountDueNow, 2));
+
+        return [
+            'lines' => $lines,
+            'total' => $total,
+            'order_type' => $orderType,
+            'downpayment' => $downpayment,
+            'amount_due_now' => $amountDueNow,
+            'remaining_balance' => $remainingBalance,
+            'max_lead_time' => (int) $products->max('lead_time_days'),
+        ];
     }
 }

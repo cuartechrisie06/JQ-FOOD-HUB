@@ -6,6 +6,7 @@ use App\Http\Requests\CateringBookingRequest;
 use App\Models\AvailabilityCalendar;
 use App\Models\CateringBooking;
 use App\Models\FoodPackage;
+use App\Services\OrderNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,11 @@ class CateringBookingController extends Controller
                 'display' => 'background',
                 'backgroundColor' => $color,
                 'borderColor' => $color,
-                'extendedProps' => ['status' => $status],
+                'extendedProps' => [
+                    'status' => $status,
+                    'remaining_slots' => $isBlocked ? 0 : max(0, (int) $maxBookings - (int) $confirmedCount),
+                    'max_bookings' => (int) $maxBookings,
+                ],
             ];
         }
 
@@ -122,6 +127,8 @@ class CateringBookingController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        app(OrderNotificationService::class)->notifyAdminsOfCateringBooking($booking);
 
         return redirect()->route('orders.index')
             ->with('status', 'Catering request submitted. We will review it and message you the down payment details once confirmed.')

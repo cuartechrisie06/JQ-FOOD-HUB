@@ -275,6 +275,38 @@ class CateringBookingTest extends TestCase
         $this->assertEquals($expectedDownpayment, (float) $payment->amount);
     }
 
+    public function test_admin_rejection_stores_reason_notifies_customer_and_calendar_exposes_remaining_slots(): void
+    {
+        $date = today()->addDays(4)->toDateString();
+        $booking = $this->createBooking($date);
+
+        $this->actingAs($this->customer)
+            ->get('/catering/availability-events?start='.$date.'&end='.today()->addDays(5)->toDateString())
+            ->assertOk()
+            ->assertJsonPath('0.extendedProps.remaining_slots', 2)
+            ->assertJsonPath('0.extendedProps.max_bookings', 2);
+
+        $this->actingAs($this->admin)
+            ->patch("/admin/catering-bookings/{$booking->booking_id}/reject", [
+                'rejection_reason' => 'Venue is outside our delivery area.',
+            ])
+            ->assertRedirect();
+
+        $booking->refresh();
+        $this->assertSame('Rejected', $booking->status);
+        $this->assertSame('Venue is outside our delivery area.', $booking->rejection_reason);
+
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $this->customer->user_id,
+            'type' => 'Booking Rejected',
+        ]);
+
+        $this->actingAs($this->customer)
+            ->get(route('orders.index'))
+            ->assertOk()
+            ->assertSee('Venue is outside our delivery area.');
+    }
+
 
     private function createBooking(string $date): CateringBooking
     {

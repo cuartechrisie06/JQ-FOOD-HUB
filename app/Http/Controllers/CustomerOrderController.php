@@ -23,7 +23,7 @@ class CustomerOrderController extends Controller
     public function show(Order $order): View
     {
         abort_unless($order->user_id === auth()->id(), 404);
-        $order->load(['items.product', 'items.foodPackage', 'calendar', 'payments']);
+        $order->load(['items.product', 'items.foodPackage', 'calendar', 'payments', 'booking.foodPackage', 'review']);
         $statusNotifications = $order->notifications()
             ->where('type', 'Status Change')
             ->orderBy('created_at')

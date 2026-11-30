@@ -100,6 +100,10 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
+Route::get('/payments/{payment}/proof', [PaymentProofController::class, 'show'])
+    ->middleware('auth')
+    ->name('payments.proof.show');
+
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminReportingController::class, 'dashboard'])->name('admin.dashboard');
     Route::get('/menu', [AdminMenuController::class, 'index'])->name('admin.menu.index');

@@ -207,6 +207,46 @@ class CustomerOrderingTest extends TestCase
         ]);
     }
 
+    public function test_cart_rejects_quantities_exceeding_available_stock(): void
+    {
+        $product = $this->createProduct($this->regularCategory, 'Limited Lumpia', 100, 0);
+        $product->update(['stock_qty' => 3]);
+
+        $this->actingAs($this->customer)
+            ->post("/cart/{$product->product_id}", ['quantity' => 5])
+            ->assertSessionHasErrors('cart');
+
+        $this->assertSame([], session('cart', []));
+    }
+
+    public function test_checkout_rejects_past_time_for_same_day_order_and_blocks_duplicate_token(): void
+    {
+        $product = $this->createProduct($this->regularCategory, 'Same Day Lumpia', 100, 0);
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 1]);
+
+        // Test clock is 2026-11-22 09:00:00, so 08:00 today is in the past.
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => today()->toDateString(),
+            'fulfillment_time' => '08:00',
+            'payment_method' => 'Cash',
+        ])->assertSessionHasErrors('fulfillment_time');
+
+        $this->assertDatabaseCount('orders', 0);
+
+        // Visiting checkout creates a session checkout_token; a stale token is rejected.
+        $this->actingAs($this->customer)->get('/checkout')->assertOk();
+        $this->actingAs($this->customer)->post('/checkout', [
+            'checkout_token' => 'stale-token-value',
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => today()->addDay()->toDateString(),
+            'fulfillment_time' => '12:00',
+            'payment_method' => 'Cash',
+        ])->assertRedirect(route('orders.index'));
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
     private function placeOrder(string $date)
     {
         return $this->post('/checkout', [

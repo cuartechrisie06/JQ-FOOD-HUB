@@ -11,9 +11,35 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentProofController extends Controller
 {
+    /**
+     * Stream a payment proof image only to the order's customer or an admin/owner.
+     */
+    public function show(Request $request, Payment $payment): StreamedResponse
+    {
+        $user = $request->user();
+        $roleName = $user?->role?->role_name;
+        $isStaff = in_array($roleName, ['Admin', 'Owner'], true);
+        $isOwner = $payment->order && $payment->order->user_id === $user?->user_id;
+
+        abort_unless($isStaff || $isOwner, 403);
+        abort_unless($payment->proof_image, 404);
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($payment->proof_image)) {
+                return Storage::disk($disk)->response($payment->proof_image, null, [
+                    'Cache-Control' => 'private, max-age=3600',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
     /**
      * Customer submits (or re-submits) payment details for one of their orders.
      */
@@ -58,8 +84,9 @@ class PaymentProofController extends Controller
 
             $path = $payment->proof_image;
             if ($request->hasFile('proof_image')) {
-                $newPath = $request->file('proof_image')->store('payment-proofs', 'public');
+                $newPath = $request->file('proof_image')->store('payment-proofs', 'local');
                 if ($path) {
+                    Storage::disk('local')->delete($path);
                     Storage::disk('public')->delete($path);
                 }
                 $path = $newPath;
@@ -70,6 +97,7 @@ class PaymentProofController extends Controller
                 'reference_no' => $validated['reference_no'] ?? null,
                 'proof_image' => $path,
                 'status' => 'Pending',
+                'rejection_reason' => null,
                 'submitted_at' => now(),
                 'verified_by' => null,
                 'verified_at' => null,

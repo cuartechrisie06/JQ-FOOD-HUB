@@ -14,20 +14,24 @@ class CategorySeeder extends Seeder
     {
         $categories = [
             [
-                'category_name' => 'Lumpia Specials',
-                'description' => 'Our signature fresh, fried, and authentic handmade lumpia selections.',
+                'category_name' => 'Food Packages',
+                'description' => 'Fixed-price catering trays with fruits included for events and gatherings.',
             ],
             [
-                'category_name' => 'Frozen & Ready-to-Cook',
-                'description' => 'Convenient packs of lumpia and cheesesticks ready to fry anytime at home.',
+                'category_name' => 'Budget Meals',
+                'description' => 'Affordable per-pax and packed rice meal options for groups and offices.',
             ],
             [
-                'category_name' => 'Packed Meals',
-                'description' => 'Complete, delicious rice box meals perfect for office lunches and gatherings.',
+                'category_name' => 'Snacks',
+                'description' => 'Savory snack boxes, cheesesticks, and light merienda selections.',
             ],
             [
-                'category_name' => 'Party Platters',
-                'description' => 'Large trays and platters for birthdays, meetings, and family get-togethers.',
+                'category_name' => 'Buffet Meals',
+                'description' => 'Full buffet meal spreads with viands, rice, and drink options.',
+            ],
+            [
+                'category_name' => 'Lumpias',
+                'description' => 'Signature fresh, fried, and ready-to-cook handmade lumpia selections.',
             ],
         ];
 
@@ -37,5 +41,9 @@ class CategorySeeder extends Seeder
                 ['description' => $data['description']]
             );
         }
+
+        Category::whereNotIn('category_name', array_column($categories, 'category_name'))
+            ->whereDoesntHave('products')
+            ->delete();
     }
 }

@@ -136,18 +136,47 @@
                         <div class="fw-semibold text-dark text-nowrap">{{ $order->calendar->slot_date->format('M j, Y') }}@if($order->fulfillment_time) <span class="fw-normal text-muted">&middot; {{ substr($order->fulfillment_time, 0, 5) }}</span>@endif</div>
                         <div class="small text-muted"><i class="bi {{ $order->fulfillment_method === 'Delivery' ? 'bi-truck' : 'bi-shop' }} me-1" aria-hidden="true"></i>{{ $order->fulfillment_method }}</div>
                     </td>
-                    <td class="fw-bold text-danger text-nowrap">₱{{ number_format($order->total_amount, 2) }}</td>
+                    <td class="fw-bold text-danger text-nowrap">
+                        <div>₱{{ number_format($order->total_amount, 2) }}</div>
+                        @php($verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount'))
+                        @php($balance = max(0, round((float) $order->total_amount - $verifiedPaid, 2)))
+                        @if($verifiedPaid > 0 && $balance > 0)
+                            <div class="small fw-normal text-muted">Bal: ₱{{ number_format($balance, 2) }}</div>
+                        @elseif($balance === 0.0 && $verifiedPaid > 0)
+                            <div class="small fw-normal text-success">Paid in full</div>
+                        @endif
+                    </td>
                     <td>
                         <span class="badge-status {{ $payClass }}">{{ $payLabel }}</span>
                         @if($order->payments->isNotEmpty())
-                            <div class="small text-muted mt-1">{{ $order->payments->last()->payment_method }}</div>
+                            @php($latestPayment = $order->payments->last())
+                            <div class="small text-muted mt-1">{{ $latestPayment->payment_method }}</div>
+                            @if($latestPayment->status === 'Verified' && $latestPayment->proof_image)
+                                <a class="small d-inline-block mt-1" href="{{ route('payments.proof.show', $latestPayment) }}" target="_blank" rel="noopener">
+                                    <i class="bi bi-image" aria-hidden="true"></i> View proof
+                                </a>
+                            @elseif($latestPayment->status === 'Rejected' && $latestPayment->rejection_reason)
+                                <div class="small text-danger mt-1">Reason: {{ Str::limit($latestPayment->rejection_reason, 60) }}</div>
+                            @endif
                         @endif
                         @foreach($order->payments->where('status', 'Pending') as $pendingPayment)
-                            <div class="small mt-2 p-2 border rounded bg-light" style="min-width: 190px;">
+                            <div class="small mt-2 p-2 border rounded bg-light" style="min-width: 210px;">
                                 <div class="fw-semibold">{{ $pendingPayment->payment_type }}: ₱{{ number_format($pendingPayment->amount, 2) }}</div>
                                 <div class="text-muted">{{ $pendingPayment->payment_method }}@if($pendingPayment->reference_no) &middot; Ref {{ $pendingPayment->reference_no }}@endif</div>
                                 @if($pendingPayment->proof_image)
-                                    <a href="{{ asset('storage/'.$pendingPayment->proof_image) }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> View proof</a>
+                                    <div class="mt-1 d-flex align-items-center gap-2">
+                                        <button type="button"
+                                                class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#proofPreviewModal"
+                                                data-proof-url="{{ route('payments.proof.show', $pendingPayment) }}"
+                                                data-proof-title="Payment Proof &mdash; {{ $ref }} ({{ $pendingPayment->payment_type }})">
+                                            <i class="bi bi-eye" aria-hidden="true"></i> Preview proof
+                                        </button>
+                                        <a class="small text-muted" href="{{ route('payments.proof.show', $pendingPayment) }}" target="_blank" rel="noopener" title="Open in new tab">
+                                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
                                 @elseif($pendingPayment->payment_method !== 'Cash')
                                     <div class="text-muted fst-italic">No proof uploaded yet</div>
                                 @endif
@@ -156,10 +185,14 @@
                                         @csrf @method('PATCH')
                                         <button class="btn btn-sm btn-jq" type="submit" @disabled($pendingPayment->payment_method !== 'Cash' && ! $pendingPayment->proof_image)>Verify</button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.payments.reject', $pendingPayment) }}" data-confirm="Reject this payment? The customer will be asked to send a new proof." data-confirm-label="Yes, reject">
-                                        @csrf @method('PATCH')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
-                                    </form>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            type="button"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#rejectPaymentModal"
+                                            data-reject-action="{{ route('admin.payments.reject', $pendingPayment) }}"
+                                            data-reject-label="{{ $ref }} ({{ $pendingPayment->payment_type }})">
+                                        Reject
+                                    </button>
                                 </div>
                             </div>
                         @endforeach
@@ -202,6 +235,52 @@
 
 <div class="d-flex justify-content-center">
     {{ $orders->links() }}
+</div>
+
+{{-- Proof of Payment Preview Modal --}}
+<div class="modal fade" id="proofPreviewModal" tabindex="-1" aria-labelledby="proofPreviewModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="proofPreviewModalTitle">Payment Proof</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center bg-light">
+                <img id="proofPreviewImage" src="" alt="Uploaded payment proof" class="img-fluid rounded shadow-sm" style="max-height: 70vh;">
+            </div>
+            <div class="modal-footer">
+                <a id="proofPreviewOpenLink" href="#" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i> Open Full Size
+                </a>
+                <button type="button" class="btn btn-jq btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Reject Payment with Reason Modal --}}
+<div class="modal fade" id="rejectPaymentModal" tabindex="-1" aria-labelledby="rejectPaymentModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="rejectPaymentForm" action="">
+                @csrf @method('PATCH')
+                <div class="modal-header">
+                    <h2 class="modal-title h5 fw-bold" id="rejectPaymentModalTitle">Reject Payment</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">Rejecting <strong id="rejectPaymentLabel">this payment</strong> will notify the customer so they can upload a new proof.</p>
+                    <label class="form-label" for="rejection_reason">Rejection reason <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="rejection_reason" name="rejection_reason" rows="3" maxlength="500" required placeholder="e.g., Blurry receipt image, reference number does not match, or incorrect amount sent."></textarea>
+                    <div class="form-text">This reason will be shown to the customer on their order page.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Reject Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 @endsection

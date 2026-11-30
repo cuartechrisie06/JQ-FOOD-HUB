@@ -167,4 +167,47 @@ class CatalogManagementTest extends TestCase
         $this->actingAs($customer)->get('/admin/products')->assertRedirect('/');
         $this->actingAs($customer)->get('/admin/packages')->assertRedirect('/');
     }
+
+    public function test_admin_menu_defaults_to_packages_when_no_products_exist_and_supports_filters(): void
+    {
+        $this->actingAs($this->admin)
+            ->get('/admin/menu')
+            ->assertOk()
+            ->assertViewHas('type', 'packages')
+            ->assertSee('Food Package 4,000');
+
+        $this->actingAs($this->admin)
+            ->get('/admin/menu?type=packages&pricing_type=Per+Pax&search=Beef+Broccoli')
+            ->assertOk()
+            ->assertViewHas('type', 'packages');
+
+        $category = Category::firstOrFail();
+        $otherCategory = Category::where('category_id', '!=', $category->category_id)->firstOrFail();
+
+        $category->products()->create([
+            'product_name' => 'Low Stock Lumpia',
+            'unit' => 'pack',
+            'unit_price' => 150,
+            'stock_qty' => 5,
+            'lead_time_days' => 1,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        $otherCategory->products()->create([
+            'product_name' => 'Healthy Stock Lunch',
+            'unit' => 'box',
+            'unit_price' => 180,
+            'stock_qty' => 50,
+            'lead_time_days' => 1,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/menu?type=products&stock=low&category_id='.$category->category_id)
+            ->assertOk()
+            ->assertSee('Low Stock Lumpia')
+            ->assertDontSee('Healthy Stock Lunch');
+    }
 }

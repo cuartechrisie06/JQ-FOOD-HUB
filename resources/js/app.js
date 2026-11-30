@@ -351,6 +351,38 @@ function initAdminCalendar() {
     calendar.render();
 }
 
+function initAdminPaymentModals() {
+    const proofModal = document.getElementById('proofPreviewModal');
+    if (proofModal) {
+        proofModal.addEventListener('show.bs.modal', (event) => {
+            const trigger = event.relatedTarget;
+            if (!trigger) return;
+            const url = trigger.getAttribute('data-proof-url') || '';
+            const title = trigger.getAttribute('data-proof-title') || 'Payment Proof';
+            const img = proofModal.querySelector('#proofPreviewImage');
+            const openLink = proofModal.querySelector('#proofPreviewOpenLink');
+            const heading = proofModal.querySelector('#proofPreviewModalTitle');
+            if (img) img.src = url;
+            if (openLink) openLink.href = url;
+            if (heading) heading.textContent = title;
+        });
+    }
+
+    const rejectModal = document.getElementById('rejectPaymentModal');
+    if (rejectModal) {
+        rejectModal.addEventListener('show.bs.modal', (event) => {
+            const trigger = event.relatedTarget;
+            if (!trigger) return;
+            const form = rejectModal.querySelector('#rejectPaymentForm');
+            const label = rejectModal.querySelector('#rejectPaymentLabel');
+            const textarea = rejectModal.querySelector('#rejection_reason');
+            if (form) form.action = trigger.getAttribute('data-reject-action') || '';
+            if (label) label.textContent = trigger.getAttribute('data-reject-label') || 'this payment';
+            if (textarea) textarea.value = '';
+        });
+    }
+}
+
 function initCateringCalendar() {
     const element = document.querySelector('[data-catering-calendar]');
     if (!element) return;
@@ -361,6 +393,7 @@ function initCateringCalendar() {
     const form = document.getElementById('booking-form');
     const earliestDate = element.dataset.earliestDate;
     let availabilityByDate = {};
+    let remainingByDate = {};
     let selectedDate = dateInput?.value || '';
 
     const pretty = (dateStr) => new Date(`${dateStr}T00:00:00`).toLocaleDateString('en-PH', {
@@ -403,7 +436,14 @@ function initCateringCalendar() {
             tag.className = 'day-tag';
             cell.querySelector('.fc-daygrid-day-frame')?.appendChild(tag);
         }
-        tag.textContent = dateStr === selectedDate ? 'Selected' : (kind ? labels[kind] : '');
+        if (dateStr === selectedDate) {
+            tag.textContent = 'Selected';
+        } else if (kind === 'available' && typeof remainingByDate[dateStr] === 'number') {
+            const left = remainingByDate[dateStr];
+            tag.textContent = left === 1 ? '1 slot left' : `${left} slots`;
+        } else {
+            tag.textContent = kind ? labels[kind] : '';
+        }
     };
 
     const paintAll = () => element.querySelectorAll('.fc-daygrid-day[data-date]').forEach(paintCell);
@@ -438,6 +478,7 @@ function initCateringCalendar() {
                 .then((response) => (response.ok ? response.json() : Promise.reject(response)))
                 .then((events) => {
                     availabilityByDate = { ...availabilityByDate, ...Object.fromEntries(events.map((event) => [event.start, event.extendedProps.status])) };
+                    remainingByDate = { ...remainingByDate, ...Object.fromEntries(events.map((event) => [event.start, event.extendedProps.remaining_slots])) };
                     paintAll();
                 })
                 .catch(() => say('We could not load availability. Please refresh the page.', 'warning'))
@@ -455,10 +496,30 @@ function initCateringCalendar() {
     calendar.render();
     if (selectedDate) say(`Selected: ${pretty(selectedDate)}.`, 'date');
 
-    // Keep the calendar in sync when the date is typed into the form field.
+    // Keep the calendar in sync and validate when the date is typed into the form field.
     dateInput?.addEventListener('change', () => {
         if (!dateInput.value) return;
-        selectedDate = dateInput.value;
+        const picked = dateInput.value;
+        const kind = classify(picked);
+        if (kind === 'soon') {
+            dateInput.value = '';
+            selectedDate = '';
+            paintAll();
+            return say('Bookings must be made at least 3 days in advance.', 'warning');
+        }
+        if (kind === 'full') {
+            dateInput.value = '';
+            selectedDate = '';
+            paintAll();
+            return say('That date is fully booked. Please pick an open date.', 'warning');
+        }
+        if (kind === 'blocked') {
+            dateInput.value = '';
+            selectedDate = '';
+            paintAll();
+            return say('That date is not available. Please pick an open date.', 'warning');
+        }
+        selectedDate = picked;
         calendar.gotoDate(selectedDate);
         paintAll();
         say(`Selected: ${pretty(selectedDate)}.`, 'date');
@@ -472,6 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCheckout();
     initPackageRange();
     initPaymentForms();
+    initAdminPaymentModals();
     initSalesChart();
     initCateringCalendar();
     initAdminCalendar();

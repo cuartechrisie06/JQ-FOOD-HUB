@@ -36,15 +36,19 @@ class CartController extends Controller
 
     public function store(CartQuantityRequest $request, Product $product): RedirectResponse
     {
-        if (! $product->is_available) {
+        if (! $product->is_available || $product->stock_qty <= 0) {
             return back()->withErrors(['cart' => 'This product is currently unavailable.']);
         }
 
         $cart = $request->session()->get('cart', []);
-        $cart[$product->product_id] = min(
-            999,
-            (int) ($cart[$product->product_id] ?? 0) + (int) $request->validated('quantity')
-        );
+        $requestedTotal = (int) ($cart[$product->product_id] ?? 0) + (int) $request->validated('quantity');
+        if ($requestedTotal > $product->stock_qty) {
+            return back()->withErrors([
+                'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
+            ]);
+        }
+
+        $cart[$product->product_id] = min(999, $requestedTotal);
         $request->session()->put('cart', $cart);
 
         return redirect()->route('cart.index')->with('status', 'Product added to cart.');
@@ -52,7 +56,7 @@ class CartController extends Controller
 
     public function update(CartQuantityRequest $request, Product $product): RedirectResponse
     {
-        if (! $product->is_available) {
+        if (! $product->is_available || $product->stock_qty <= 0) {
             return back()->withErrors(['cart' => 'Unavailable products cannot remain in the cart. Remove this item to continue.']);
         }
 
@@ -61,7 +65,14 @@ class CartController extends Controller
             return redirect()->route('cart.index')->withErrors(['cart' => 'This product is not in your cart.']);
         }
 
-        $cart[$product->product_id] = (int) $request->validated('quantity');
+        $quantity = (int) $request->validated('quantity');
+        if ($quantity > $product->stock_qty) {
+            return back()->withErrors([
+                'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
+            ]);
+        }
+
+        $cart[$product->product_id] = $quantity;
         $request->session()->put('cart', $cart);
 
         return redirect()->route('cart.index')->with('status', 'Cart quantity updated.');

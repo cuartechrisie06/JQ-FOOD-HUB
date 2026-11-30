@@ -36,6 +36,7 @@
 
 <form method="POST" action="{{ route('checkout.store') }}" data-once>
     @csrf
+    <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
     <div class="row g-4">
         <div class="col-lg-8">
             {{-- Step 1 --}}
@@ -162,10 +163,31 @@
                     </ul>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <span class="fw-bold fs-6">Total due</span>
-                    <span class="fs-4 fw-extrabold text-danger">₱{{ number_format($total, 2) }}</span>
+                <div class="d-flex justify-content-between align-items-center mb-2 small">
+                    <span class="text-muted">Order type</span>
+                    <span class="badge bg-light text-dark border">{{ $orderType }}</span>
                 </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold text-secondary">Order total</span>
+                    <span class="fw-bold text-dark">₱{{ number_format($total, 2) }}</span>
+                </div>
+
+                @if($downpayment > 0)
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold fs-6 text-dark">Required 50% down payment</span>
+                        <span class="fs-5 fw-extrabold text-danger">₱{{ number_format($downpayment, 2) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-4 small text-muted">
+                        <span>Remaining balance (on fulfillment)</span>
+                        <span class="fw-semibold">₱{{ number_format($remainingBalance, 2) }}</span>
+                    </div>
+                @else
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-bold fs-6">Amount due</span>
+                        <span class="fs-4 fw-extrabold text-danger">₱{{ number_format($amountDueNow, 2) }}</span>
+                    </div>
+                @endif
 
                 <button class="btn btn-jq btn-lg w-100 py-3 mb-2" type="submit">
                     <i class="bi bi-check2-circle" aria-hidden="true"></i> Place Order
@@ -175,7 +197,12 @@
                 </a>
 
                 <p class="mt-4 pt-3 border-top text-muted small mb-0">
-                    <i class="bi bi-info-circle text-primary me-1" aria-hidden="true"></i> A down payment may apply to bulk orders.
+                    <i class="bi bi-info-circle text-primary me-1" aria-hidden="true"></i>
+                    @if($downpayment > 0)
+                        A 50% down payment is required for {{ strtolower($orderType) }} orders before confirmation.
+                    @else
+                        You can upload your payment proof on the next screen if paying via E-Wallet or Bank Transfer.
+                    @endif
                 </p>
             </div>
         </div>

@@ -31,6 +31,7 @@ class PaymentProofTest extends TestCase
     {
         parent::setUp();
         Carbon::setTestNow('2026-11-22 09:00:00');
+        Storage::fake('local');
         Storage::fake('public');
         $this->seed(DatabaseSeeder::class);
         $this->customer = $this->makeUser('Customer', 'proof-customer@example.com');
@@ -52,7 +53,7 @@ class PaymentProofTest extends TestCase
             ->post(route('payments.proof', [$order, $payment]), [
                 'payment_method' => 'E-Wallet',
                 'reference_no' => 'GC-12345',
-                'proof_image' => UploadedFile::fake()->image('proof.jpg'),
+                'proof_image' => $this->fakePng('proof.png'),
             ])
             ->assertRedirect();
 
@@ -60,7 +61,16 @@ class PaymentProofTest extends TestCase
         $this->assertSame('Pending', $payment->status);
         $this->assertSame('GC-12345', $payment->reference_no);
         $this->assertNotNull($payment->proof_image);
-        Storage::disk('public')->assertExists($payment->proof_image);
+        Storage::disk('local')->assertExists($payment->proof_image);
+        Storage::disk('public')->assertMissing($payment->proof_image);
+
+        // Proof image access is restricted to the order owner and admins.
+        $other = $this->makeUser('Customer', 'intruder@example.com');
+        $this->actingAs($other)->get(route('payments.proof.show', $payment))->assertForbidden();
+        $this->actingAs($this->customer)->get(route('payments.proof.show', $payment))->assertOk();
+        $this->actingAs($this->admin)->get(route('payments.proof.show', $payment))->assertOk();
+        auth()->logout();
+        $this->get(route('payments.proof.show', $payment))->assertRedirect('/login');
 
         // Bulk orders cannot be confirmed before the down payment is verified.
         $this->assertSame(['Cancelled'], app(OrderStatusService::class)->allowedTransitions($order->fresh()));
@@ -97,22 +107,34 @@ class PaymentProofTest extends TestCase
         $this->assertSame('Verified', $cash->fresh()->status);
     }
 
-    public function test_rejected_payment_can_be_resubmitted(): void
+    public function test_rejected_payment_stores_reason_and_can_be_resubmitted(): void
     {
         [$order, $payment] = $this->makeOrder('Bulk', 'E-Wallet');
-        $payment->update(['proof_image' => 'payment-proofs/old.jpg']);
+        $payment->update(['proof_image' => 'payment-proofs/old.png']);
 
-        $this->actingAs($this->admin)->patch(route('admin.payments.reject', $payment));
-        $this->assertSame('Rejected', $payment->fresh()->status);
+        $this->actingAs($this->admin)->patch(route('admin.payments.reject', $payment), [
+            'rejection_reason' => 'Receipt image is too blurry to read.',
+        ]);
+
+        $payment->refresh();
+        $this->assertSame('Rejected', $payment->status);
+        $this->assertSame('Receipt image is too blurry to read.', $payment->rejection_reason);
+
+        $this->actingAs($this->customer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('Receipt image is too blurry to read.');
 
         $this->actingAs($this->customer)
             ->post(route('payments.proof', [$order, $payment]), [
                 'payment_method' => 'E-Wallet',
-                'proof_image' => UploadedFile::fake()->image('new.png'),
+                'proof_image' => $this->fakePng('new.png'),
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('Pending', $payment->fresh()->status);
+        $payment->refresh();
+        $this->assertSame('Pending', $payment->status);
+        $this->assertNull($payment->rejection_reason);
     }
 
     public function test_customer_cannot_upload_proof_for_someone_elses_order(): void
@@ -123,9 +145,33 @@ class PaymentProofTest extends TestCase
         $this->actingAs($other)
             ->post(route('payments.proof', [$order, $payment]), [
                 'payment_method' => 'E-Wallet',
-                'proof_image' => UploadedFile::fake()->image('proof.jpg'),
+                'proof_image' => $this->fakePng('proof.png'),
             ])
             ->assertNotFound();
+    }
+
+    public function test_customer_cannot_verify_or_reject_payments(): void
+    {
+        [, $payment] = $this->makeOrder('Bulk', 'Cash');
+
+        $verifyResponse = $this->actingAs($this->customer)
+            ->patch(route('admin.payments.verify', $payment));
+        $this->assertContains($verifyResponse->getStatusCode(), [302, 403]);
+
+        $rejectResponse = $this->actingAs($this->customer)
+            ->patch(route('admin.payments.reject', $payment));
+        $this->assertContains($rejectResponse->getStatusCode(), [302, 403]);
+
+        $this->assertSame('Pending', $payment->fresh()->status);
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        );
+
+        return UploadedFile::fake()->createWithContent($name, $pngBytes);
     }
 
     public function test_packed_meals_category_gets_packed_lunch_order_type_and_downpayment(): void

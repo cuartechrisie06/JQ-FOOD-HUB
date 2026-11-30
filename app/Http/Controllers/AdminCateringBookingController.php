@@ -7,7 +7,9 @@ use App\Models\CateringBooking;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Mail\BookingConfirmedMail;
+use App\Services\OrderNotificationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -120,9 +122,15 @@ class AdminCateringBookingController extends Controller
         return back()->with('status', $order ? 'Booking confirmed and order created.' : 'This booking already has an order.');
     }
 
-    public function reject(CateringBooking $booking): RedirectResponse
+    public function reject(Request $request, CateringBooking $booking): RedirectResponse
     {
-        DB::transaction(function () use ($booking) {
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $reason = isset($validated['rejection_reason']) ? trim($validated['rejection_reason']) : null;
+
+        DB::transaction(function () use ($booking, $reason) {
             $booking = CateringBooking::where('booking_id', $booking->booking_id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -133,8 +141,13 @@ class AdminCateringBookingController extends Controller
                 ]);
             }
 
-            $booking->update(['status' => 'Rejected']);
+            $booking->update([
+                'status' => 'Rejected',
+                'rejection_reason' => $reason !== '' ? $reason : null,
+            ]);
         });
+
+        app(OrderNotificationService::class)->notifyCateringBookingRejected($booking->fresh());
 
         return back()->with('status', 'Booking rejected.');
     }

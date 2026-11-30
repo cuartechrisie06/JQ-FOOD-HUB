@@ -19,9 +19,30 @@
         <div class="col-md-6"><div class="small text-muted">Fulfillment</div><strong>{{ $order->fulfillment_method }}</strong></div>
         <div class="col-md-6"><div class="small text-muted">Date</div><strong>{{ $order->calendar->slot_date->format('M j, Y') }}</strong></div>
         <div class="col-md-6"><div class="small text-muted">Time</div><strong>{{ substr($order->fulfillment_time, 0, 5) }}</strong></div>
-        @if($order->delivery_address)<div class="col-12"><div class="small text-muted">Delivery address</div><strong>{{ $order->delivery_address }}</strong></div>@endif
+        @if($order->delivery_address)<div class="col-12"><div class="small text-muted">Delivery address / Event venue</div><strong>{{ $order->delivery_address }}</strong></div>@endif
+        @if($order->booking)
+            <div class="col-md-4"><div class="small text-muted">Event Type</div><strong>{{ $order->booking->event_type }}</strong></div>
+            <div class="col-md-4"><div class="small text-muted">Guest Count</div><strong>{{ $order->booking->guest_count }} pax</strong></div>
+            @if($order->booking->drink_option)
+                <div class="col-md-4"><div class="small text-muted">Drink Option</div><strong>{{ $order->booking->drink_option }}</strong></div>
+            @endif
+        @endif
+        @if($order->notes)<div class="col-12"><div class="small text-muted">Special instructions</div><div>{{ $order->notes }}</div></div>@endif
     </div>
 </div></div>
+
+@if($order->status === 'Completed')
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <i class="bi bi-star-fill text-warning me-1" aria-hidden="true"></i>
+            <strong>How was your order?</strong>
+            <span class="small text-muted ms-1">{{ $order->review ? 'You have already submitted a review for this order.' : 'Share your feedback to help other customers.' }}</span>
+        </div>
+        <a class="btn btn-sm btn-jq" href="{{ route('reviews.mine') }}">
+            {{ $order->review ? 'View My Review' : 'Leave a Review' }}
+        </a>
+    </div>
+@endif
 
 <div class="card mb-4"><div class="table-responsive"><table class="table mb-0 align-middle">
     <thead><tr><th>Item</th><th>Qty</th><th class="text-end">Unit Price</th><th class="text-end">Subtotal</th></tr></thead>

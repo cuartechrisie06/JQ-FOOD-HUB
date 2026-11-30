@@ -2,7 +2,34 @@
     $pay = config('jqfood.payments', []);
     $orderClosed = in_array($order->status, ['Cancelled', 'Completed'], true);
     $ref = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
+    $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+    $remainingBalance = max(0, round((float) $order->total_amount - $verifiedPaid, 2));
 @endphp
+
+<div class="card mb-4 border-0 bg-light">
+    <div class="card-body py-3">
+        <div class="row g-3 text-center text-md-start">
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Order Total</div>
+                <div class="fw-bold fs-6 text-dark">₱{{ number_format($order->total_amount, 2) }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Required Down Payment</div>
+                <div class="fw-bold fs-6 text-dark">
+                    {{ (float) $order->downpayment_amount > 0 ? '₱'.number_format($order->downpayment_amount, 2) : 'None (Full payment)' }}
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Verified Paid</div>
+                <div class="fw-bold fs-6 text-success">₱{{ number_format($verifiedPaid, 2) }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Remaining Balance</div>
+                <div class="fw-bold fs-6 {{ $remainingBalance > 0 ? 'text-danger' : 'text-success' }}">₱{{ number_format($remainingBalance, 2) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
 
 @foreach($order->payments as $payment)
     @php
@@ -21,12 +48,28 @@
             </div>
 
             @if($payment->status === 'Verified')
-                <div class="alert alert-success mb-0"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> Payment received and verified. Thank you!</div>
+                <div class="alert alert-success mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                        Payment received and verified{{ $payment->verified_at ? ' on '.$payment->verified_at->format('M j, Y g:i A') : '' }}. Thank you!
+                    </div>
+                    @if($hasProof)
+                        <a class="small fw-semibold text-success-emphasis" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener">
+                            <i class="bi bi-image me-1" aria-hidden="true"></i> View uploaded proof
+                        </a>
+                    @endif
+                </div>
             @else
                 @if($payment->status === 'Rejected')
-                    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> We could not verify this payment. Please check the details and send a clear proof again.</div>
+                    <div class="alert alert-danger">
+                        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Payment could not be verified.</div>
+                        @if($payment->rejection_reason)
+                            <div class="small mb-1"><strong>Reason:</strong> {{ $payment->rejection_reason }}</div>
+                        @endif
+                        <div class="small mb-0">Please check the details and upload a clear proof of payment again.</div>
+                    </div>
                 @elseif($hasProof)
-                    <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i> Proof received. We are reviewing your payment.</div>
+                    <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i> Proof received and pending administrator review.</div>
                 @elseif($payment->payment_method === 'Cash')
                     <div class="alert alert-info"><i class="bi bi-cash-coin me-1" aria-hidden="true"></i> Cash selected. Pay at our kitchen or on delivery and we will mark it as received. You can also switch to GCash or bank transfer below.</div>
                 @endif
@@ -87,7 +130,7 @@
                                         <input class="form-control" type="file" id="proof_image_{{ $payment->payment_id }}" name="proof_image" accept="image/png,image/jpeg,image/webp">
                                         <div class="form-text">Screenshot or photo of your receipt (JPG, PNG or WEBP, up to 4 MB).</div>
                                         @if($hasProof)
-                                            <a class="small d-inline-block mt-2" href="{{ asset('storage/'.$payment->proof_image) }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> View current proof</a>
+                                            <a class="small d-inline-block mt-2" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> View current proof</a>
                                         @endif
                                     </div>
                                     <div class="col-12">

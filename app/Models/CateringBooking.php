@@ -25,6 +25,7 @@ class CateringBooking extends Model
         'drink_option',
         'special_requests',
         'status',
+        'rejection_reason',
         'created_at',
     ];
 
