@@ -75,6 +75,37 @@
     @endforeach
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <a class="text-decoration-none" href="{{ route('admin.catering-bookings.index') }}">
+            <div class="card card-hover p-3 d-flex flex-row align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar2-heart fs-4" aria-hidden="true"></i></div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Pending Catering Requests</div>
+                        <div class="fs-4 fw-extrabold text-dark">{{ $pendingCateringBookings }}</div>
+                    </div>
+                </div>
+                <span class="btn btn-sm btn-outline-dark">Review <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6">
+        <a class="text-decoration-none" href="{{ route('admin.reviews.index', ['status' => 'Pending']) }}">
+            <div class="card card-hover p-3 d-flex flex-row align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-chat-left-heart fs-4" aria-hidden="true"></i></div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Reviews Awaiting Moderation</div>
+                        <div class="fs-4 fw-extrabold text-dark">{{ $pendingReviews }}</div>
+                    </div>
+                </div>
+                <span class="btn btn-sm btn-outline-dark">Moderate <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            </div>
+        </a>
+    </div>
+</div>
+
 <!-- Sales Analytics Chart -->
 <div class="card mb-4">
     <div class="card-body p-4">

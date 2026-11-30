@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FoodPackageRequest extends FormRequest
 {
@@ -14,11 +15,21 @@ class FoodPackageRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'package_group' => ['nullable', 'string', 'max:100'],
             'package_name' => ['required', 'string', 'max:100'],
+            'pricing_type' => ['sometimes', 'string', Rule::in(['Fixed', 'Per Pax'])],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-            'min_pax' => ['required', 'integer', 'min:1'],
-            'max_pax' => ['required', 'integer', 'gte:min_pax'],
+            'price_with_water' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'price_with_softdrinks' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'freebie' => ['nullable', 'string', 'max:100'],
+            'min_pax' => ['nullable', 'integer', 'min:1'],
+            'max_pax' => [
+                'nullable',
+                'integer',
+                'min:1',
+                Rule::when($this->filled('min_pax'), ['gte:min_pax']),
+            ],
             'event_type' => ['required', 'string', 'max:50'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_available' => ['sometimes', 'boolean'],

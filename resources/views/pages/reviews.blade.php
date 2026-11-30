@@ -40,7 +40,24 @@
     </div>
 </section>
 @if($reviews->isEmpty())
-    <div class="alert alert-light border">No approved reviews yet. Customer reviews will appear here after approval.</div>
+    <div class="card p-5 text-center">
+        <div class="display-5 text-warning mb-2"><i class="bi bi-chat-heart" aria-hidden="true"></i></div>
+        <h2 class="h4 fw-bold text-dark mb-2">No approved reviews yet</h2>
+        <p class="text-muted col-md-6 mx-auto mb-4">
+            We only publish genuine feedback from customers who have completed an order. Once you receive your order, you can share your rating and review from your account.
+        </p>
+        <div>
+            @if(auth()->check() && auth()->user()->role->role_name === 'Customer')
+                <a class="btn btn-jq px-4" href="{{ route('reviews.mine') }}">
+                    <i class="bi bi-star-fill" aria-hidden="true"></i> Leave Feedback on a Completed Order
+                </a>
+            @else
+                <a class="btn btn-jq px-4" href="{{ route('menu.index') }}">
+                    <i class="bi bi-journal-richtext" aria-hidden="true"></i> Browse Our Menu
+                </a>
+            @endif
+        </div>
+    </div>
 @else
     <div class="row g-3">
         @foreach($reviews as $review)

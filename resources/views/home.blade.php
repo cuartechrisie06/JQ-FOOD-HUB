@@ -154,8 +154,19 @@
     </div>
 
     @if($approvedReviews->isEmpty())
-        <div class="card p-4 text-center">
-            <p class="text-muted mb-0">Customer reviews will appear here after approval.</p>
+        <div class="card p-5 text-center">
+            <div class="display-6 text-warning mb-2"><i class="bi bi-chat-heart" aria-hidden="true"></i></div>
+            <h3 class="h5 fw-bold text-dark mb-1">Be the first to share your experience</h3>
+            <p class="text-muted small col-md-6 mx-auto mb-3">
+                Completed an order with JQ Food Hub? Leave a rating and review from your account — verified reviews appear here once approved.
+            </p>
+            <div>
+                @if(auth()->check() && auth()->user()->role->role_name === 'Customer')
+                    <a class="btn btn-sm btn-jq px-4" href="{{ route('reviews.mine') }}">Leave a Review</a>
+                @else
+                    <a class="btn btn-sm btn-outline-dark px-4" href="{{ route('menu.index') }}">Explore Our Menu</a>
+                @endif
+            </div>
         </div>
     @else
         <div class="row g-3">

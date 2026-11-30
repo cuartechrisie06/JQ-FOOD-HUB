@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ArrayExport;
+use App\Models\CateringBooking;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Review;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -38,6 +40,8 @@ class AdminReportingController extends Controller
         return view('admin.dashboard', [
             'newOrders' => Order::where('status', 'Pending')->count(),
             'pendingPayments' => Payment::where('status', 'Pending')->count(),
+            'pendingCateringBookings' => CateringBooking::where('status', 'Pending')->whereNull('order_id')->count(),
+            'pendingReviews' => Review::where('status', 'Pending')->count(),
             'deliveriesToday' => Order::where('fulfillment_method', 'Delivery')
                 ->whereNotIn('status', ['Cancelled', 'Completed'])
                 ->whereHas('calendar', fn ($query) => $query->whereDate('slot_date', $today))

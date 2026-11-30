@@ -41,6 +41,13 @@
                 <a class="nav-item-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}">
                     <span class="link-inner"><i class="bi bi-receipt" aria-hidden="true"></i> Orders</span>
                 </a>
+                @php($pendingCateringCount = \App\Models\CateringBooking::where('status', 'Pending')->whereNull('order_id')->count())
+                <a class="nav-item-link {{ request()->routeIs('admin.catering-bookings.*') ? 'active' : '' }}" href="{{ route('admin.catering-bookings.index') }}">
+                    <span class="link-inner"><i class="bi bi-calendar2-heart" aria-hidden="true"></i> Catering Bookings</span>
+                    @if($pendingCateringCount > 0)
+                        <span class="badge bg-warning text-dark rounded-pill px-2">{{ $pendingCateringCount }}<span class="visually-hidden"> pending</span></span>
+                    @endif
+                </a>
                 <a class="nav-item-link {{ request()->routeIs('admin.prep-sheet*') ? 'active' : '' }}" href="{{ route('admin.prep-sheet') }}">
                     <span class="link-inner"><i class="bi bi-card-checklist" aria-hidden="true"></i> Daily Prep Sheet</span>
                 </a>

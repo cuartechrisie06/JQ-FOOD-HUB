@@ -45,6 +45,16 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
+}
+
+h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
 }
 
 .text-muted { color: var(--jq-text-muted) !important; }
@@ -604,3 +614,51 @@ fieldset.card legend { font-size: inherit; }
 #day-orders { max-height: 300px; overflow-y: auto; }
 .day-item { display: block; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; border-radius: var(--jq-radius-sm); text-decoration: none; }
 .day-item:hover { filter: brightness(0.97); }
+
+/* ==========================================================================
+   RESPONSIVE REFINEMENTS (Tablets & Mobile Phones)
+   ========================================================================== */
+@media (max-width: 767.98px) {
+    .admin-topbar {
+        padding: 0.65rem 1rem;
+    }
+
+    .btn, .btn-jq, .btn-jq-dark, .btn-jq-gold, .btn-jq-outline {
+        min-height: 40px;
+    }
+    .btn-sm {
+        min-height: 36px;
+    }
+
+    .card-body {
+        padding: 1.1rem;
+    }
+
+    #admin-calendar .fc-toolbar {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    #admin-calendar .fc-toolbar-title {
+        font-size: 1.05rem;
+    }
+    #admin-calendar .fc-daygrid-day-frame {
+        min-height: 64px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .cart-line {
+        gap: 0.75rem;
+        padding: 0.9rem;
+    }
+    .cart-line img {
+        width: 60px;
+        height: 60px;
+    }
+    .cart-line form[data-qty-autosubmit] {
+        order: 4;
+    }
+    .navbar-brand-jq {
+        font-size: 1.15rem;
+    }
+}
