@@ -8,15 +8,31 @@
         <p class="text-muted mb-0">Manage individually sold products and catering packages in one place.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <a class="btn btn-outline-secondary" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View Storefront
         </a>
-        <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
+        <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
             <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Import CSV
         </button>
-        <div class="btn-group" role="group" aria-label="Add menu item">
-            <a class="btn btn-outline-dark" href="{{ route('admin.products.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Product</a>
-            <a class="btn btn-jq" href="{{ route('admin.packages.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Package</a>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-jq dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Menu Item
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1">
+                <li>
+                    <a class="dropdown-item py-2" href="{{ route('admin.products.create') }}">
+                        <div class="fw-semibold text-dark"><i class="bi bi-bag-heart text-danger me-2" aria-hidden="true"></i>Lumpia / Individual Item</div>
+                        <div class="small text-muted ps-4">Sold per pack or piece</div>
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider my-1"></li>
+                <li>
+                    <a class="dropdown-item py-2" href="{{ route('admin.packages.create') }}">
+                        <div class="fw-semibold text-dark"><i class="bi bi-box-seam text-warning-emphasis me-2" aria-hidden="true"></i>Catering / Meal Package</div>
+                        <div class="small text-muted ps-4">Food Packages, Budget Meals, Snacks, Buffet</div>
+                    </a>
+                </li>
+            </ul>
         </div>
     </div>
 </div>
@@ -54,7 +70,7 @@
 </div>
 
 <nav class="menu-tabs mb-4" aria-label="Menu categories">
-    <ul class="menu-tabs-list" role="list">
+    <ul class="menu-tabs-list list-unstyled" role="list">
         @foreach($tabs as $slug => $meta)
             <li>
                 <a class="menu-tab {{ $tab === $slug ? 'active' : '' }}" href="{{ route('admin.menu.index', ['tab' => $slug]) }}" @if($tab === $slug) aria-current="page" @endif>
@@ -70,22 +86,13 @@
 <div class="card mb-4"><div class="card-body">
     <form class="row g-3 align-items-end" method="GET" action="{{ route('admin.menu.index') }}">
         <input type="hidden" name="tab" value="{{ $tab }}">
-        <div class="col-md-5">
+        <div class="col-md-{{ $type === 'products' ? '6' : '5' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
-            <input class="form-control" id="search" name="search" value="{{ $search }}" placeholder="{{ $type === 'packages' ? 'Name, group, or dish (e.g. Beef Broccoli)' : 'Name, description, or category' }}">
+            <input class="form-control" id="search" name="search" value="{{ $search }}" placeholder="{{ $type === 'packages' ? 'Name, group, or dish (e.g. Beef Broccoli)' : 'Name or description' }}">
         </div>
 
         @if($type === 'products')
-            <div class="col-md-2">
-                <label class="form-label" for="category_id">Category</label>
-                <select class="form-select" id="category_id" name="category_id">
-                    <option value="">All</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->category_id }}" @selected($categoryId === $category->category_id)>{{ $category->category_name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label class="form-label" for="stock">Stock</label>
                 <select class="form-select" id="stock" name="stock">
                     <option value="">All stock</option>
@@ -142,9 +149,9 @@
         @forelse($products as $product)
             <tr>
                 <td>
-                    <img src="{{ $product->image_url }}" alt="" class="rounded-2" style="width:56px;height:42px;object-fit:cover">
+                    <img src="{{ $product->image_url }}" alt="" class="rounded-2 border d-block" style="width:56px;height:42px;object-fit:cover">
                     @unless($product->has_image)
-                        <div class="badge-status badge-warning mt-1"><i class="bi bi-camera" aria-hidden="true"></i> No photo</div>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">No photo</div>
                     @endunless
                 </td>
                 <td>
@@ -214,9 +221,9 @@
         @forelse($packages as $package)
             <tr>
                 <td>
-                    <img src="{{ $package->image_url }}" alt="" class="rounded-2" style="width:56px;height:42px;object-fit:cover">
+                    <img src="{{ $package->image_url }}" alt="" class="rounded-2 border d-block" style="width:56px;height:42px;object-fit:cover">
                     @unless($package->has_image)
-                        <div class="badge-status badge-warning mt-1"><i class="bi bi-camera" aria-hidden="true"></i> No photo</div>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">No photo</div>
                     @endunless
                 </td>
                 <td>

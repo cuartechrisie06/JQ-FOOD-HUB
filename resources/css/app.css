@@ -496,6 +496,7 @@ fieldset.card legend { font-size: inherit; }
 .menu-tabs { position: relative; }
 .menu-tabs-list {
     display: flex; gap: 0.25rem; margin: 0; padding: 0.3rem;
+    list-style: none;
     overflow-x: auto; scrollbar-width: none;
     background: #fff; border: 1px solid var(--jq-border); border-radius: var(--jq-radius-lg);
     box-shadow: var(--jq-shadow-sm);

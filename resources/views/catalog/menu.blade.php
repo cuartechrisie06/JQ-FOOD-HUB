@@ -24,7 +24,7 @@
 @endif
 
 <nav class="menu-tabs mb-4" aria-label="Menu sections">
-    <ul class="menu-tabs-list" role="list">
+    <ul class="menu-tabs-list list-unstyled" role="list">
         @foreach($tabs as $slug => $meta)
             <li>
                 <a class="menu-tab {{ $tab === $slug ? 'active' : '' }}" href="{{ route('menu.index', ['tab' => $slug]) }}" @if($tab === $slug) aria-current="page" @endif>
