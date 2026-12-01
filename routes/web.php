@@ -88,6 +88,9 @@ Route::middleware(['auth', 'customer'])->group(function () {
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/register/verify', [RegisterController::class, 'showVerifyForm'])->name('register.verify.form');
+    Route::post('/register/verify', [RegisterController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('register.verify');
+    Route::post('/register/resend-otp', [RegisterController::class, 'resendOtp'])->middleware('throttle:5,1')->name('register.resend-otp');
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store']);
     Route::get('/forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');

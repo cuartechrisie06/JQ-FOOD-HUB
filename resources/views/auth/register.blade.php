@@ -188,8 +188,11 @@
 
                         <div class="col-12 pt-2">
                             <button class="btn btn-jq btn-lg w-100 py-2 mb-2" type="submit">
-                                <i class="bi bi-check2-circle" aria-hidden="true"></i> Create Account
+                                <i class="bi bi-envelope-check" aria-hidden="true"></i> Continue &amp; Send Verification Code
                             </button>
+                            <p class="text-center text-muted small mb-0">
+                                We'll send a 6-digit OTP to your email to verify your account.
+                            </p>
                         </div>
 
                         <div class="col-12 text-center pt-2 border-top">

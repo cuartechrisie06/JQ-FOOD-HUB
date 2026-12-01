@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationOtpMail;
 use App\Models\AvailabilityCalendar;
 use App\Models\Category;
 use App\Models\CateringBooking;
 use App\Models\FoodPackage;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\RegistrationOtp;
 use App\Models\Review;
 use App\Models\Role;
 use App\Models\User;
@@ -15,6 +17,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class SecurityAndAdminQaTest extends TestCase
@@ -209,6 +212,8 @@ class SecurityAndAdminQaTest extends TestCase
 
     public function test_registration_validates_phone_saves_optional_address_and_requires_business_name(): void
     {
+        Mail::fake();
+
         $this->get(route('register'))
             ->assertOk()
             ->assertSee('Create Customer Account')
@@ -233,14 +238,45 @@ class SecurityAndAdminQaTest extends TestCase
             'business_name' => 'Santos Events Co.',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('register.verify.form'));
 
+        $this->get(route('register.verify.form'))
+            ->assertOk()
+            ->assertSee('maria@example.com');
+
+        // Wrong OTP fails and increments attempts
+        $this->post(route('register.verify'), ['otp' => '000000'])
+            ->assertSessionHasErrors('otp');
+        $this->assertSame(1, RegistrationOtp::where('email', 'maria@example.com')->value('attempts'));
+
+        // Resend is blocked during the 60s cooldown
+        $this->post(route('register.resend-otp'))
+            ->assertSessionHasErrors('otp');
+
+        // After cooldown, resend issues a fresh OTP and resets attempts
+        Carbon::setTestNow(now()->addSeconds(65));
+        $newOtp = null;
+        $this->post(route('register.resend-otp'))
+            ->assertSessionHasNoErrors();
+        Mail::assertSent(RegistrationOtpMail::class, function (RegistrationOtpMail $mail) use (&$newOtp) {
+            $newOtp = $mail->otp;
+
+            return $mail->hasTo('maria@example.com');
+        });
+        $this->assertSame(0, RegistrationOtp::where('email', 'maria@example.com')->value('attempts'));
+
+        // Valid OTP creates user and logs in
+        $this->post(route('register.verify'), ['otp' => $newOtp])
+            ->assertRedirect(route('home'));
+
+        $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'maria@example.com',
             'address' => 'Purok 4, Mankilam, Tagum City',
             'customer_type' => 'Business',
             'business_name' => 'Santos Events Co.',
         ]);
+        $this->assertDatabaseMissing('registration_otps', ['email' => 'maria@example.com']);
     }
 
     private function makeUser(string $roleName, string $email): User

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationOtpMail;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -48,6 +50,7 @@ class ExampleTest extends TestCase
 
     public function test_customer_can_register(): void
     {
+        Mail::fake();
         $this->seed(DatabaseSeeder::class);
 
         $response = $this->post('/register', [
@@ -60,9 +63,22 @@ class ExampleTest extends TestCase
             'business_name' => 'New Customer Store',
         ]);
 
-        $response->assertRedirect('/');
-        $this->assertAuthenticated();
+        $response->assertRedirect(route('register.verify.form'));
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'customer@example.com']);
 
+        $sentOtp = null;
+        Mail::assertSent(RegistrationOtpMail::class, function (RegistrationOtpMail $mail) use (&$sentOtp) {
+            $sentOtp = $mail->otp;
+
+            return $mail->hasTo('customer@example.com');
+        });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $sentOtp);
+
+        $this->post(route('register.verify'), ['otp' => $sentOtp])
+            ->assertRedirect('/');
+
+        $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'customer@example.com',
             'customer_type' => 'Business',
