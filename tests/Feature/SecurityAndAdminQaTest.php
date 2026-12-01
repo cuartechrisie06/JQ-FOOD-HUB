@@ -207,6 +207,42 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertSame(1, Review::where('order_id', $order->order_id)->count());
     }
 
+    public function test_registration_validates_phone_saves_optional_address_and_requires_business_name(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('Create Customer Account')
+            ->assertSee('Default Delivery Address');
+
+        $this->post(route('register'), [
+            'full_name' => 'Bad Phone User',
+            'email' => 'badphone@example.com',
+            'phone' => 'not-a-phone',
+            'customer_type' => 'Business',
+            'business_name' => '',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertSessionHasErrors(['phone', 'business_name']);
+
+        $this->post(route('register'), [
+            'full_name' => 'Maria Santos',
+            'email' => 'maria@example.com',
+            'phone' => '0917 555 0199',
+            'address' => 'Purok 4, Mankilam, Tagum City',
+            'customer_type' => 'Business',
+            'business_name' => 'Santos Events Co.',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('home'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'maria@example.com',
+            'address' => 'Purok 4, Mankilam, Tagum City',
+            'customer_type' => 'Business',
+            'business_name' => 'Santos Events Co.',
+        ]);
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([

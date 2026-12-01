@@ -526,11 +526,71 @@ function initCateringCalendar() {
     });
 }
 
+function initRegisterForm() {
+    const form = document.querySelector('[data-register-form]');
+    if (!form) return;
+
+    const typeSelect = form.querySelector('[data-customer-type]');
+    const businessWrap = form.querySelector('[data-business-field]');
+    const businessInput = document.getElementById('business_name');
+
+    if (typeSelect && businessWrap) {
+        const toggleBusiness = () => {
+            const isBusiness = typeSelect.value === 'Business';
+            businessWrap.hidden = !isBusiness;
+            if (businessInput) {
+                businessInput.required = isBusiness;
+                if (!isBusiness) businessInput.value = '';
+            }
+        };
+        typeSelect.addEventListener('change', toggleBusiness);
+        toggleBusiness();
+    }
+
+    form.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const target = document.getElementById(button.dataset.passwordToggle);
+            if (!target) return;
+            const reveal = target.type === 'password';
+            target.type = reveal ? 'text' : 'password';
+            button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+            const icon = button.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('bi-eye', !reveal);
+                icon.classList.toggle('bi-eye-slash', reveal);
+            }
+        });
+    });
+
+    const password = document.getElementById('password');
+    const confirm = document.getElementById('password_confirmation');
+    const matchFeedback = document.getElementById('password-match-feedback');
+    if (password && confirm && matchFeedback) {
+        const checkMatch = () => {
+            if (!confirm.value) {
+                matchFeedback.textContent = '';
+                matchFeedback.className = 'form-text';
+                return;
+            }
+            if (password.value === confirm.value) {
+                matchFeedback.textContent = 'Passwords match.';
+                matchFeedback.className = 'form-text text-success fw-semibold';
+            } else {
+                matchFeedback.textContent = 'Passwords do not match yet.';
+                matchFeedback.className = 'form-text text-danger';
+            }
+        };
+        password.addEventListener('input', checkMatch);
+        confirm.addEventListener('input', checkMatch);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initConfirmAndOnce();
     initQuantitySteppers();
     initMisc();
     initCheckout();
+    initRegisterForm();
     initPackageRange();
     initPaymentForms();
     initAdminPaymentModals();

@@ -22,13 +22,15 @@ class RegisterController extends Controller
     {
         $customerRole = Role::where('role_name', 'Customer')->firstOrFail();
 
+        $address = trim((string) $request->validated('address'));
+
         $user = User::create([
             'role_id' => $customerRole->role_id,
             'full_name' => $request->validated('full_name'),
             'email' => $request->validated('email'),
             'phone' => $request->validated('phone'),
             'password_hash' => Hash::make($request->validated('password')),
-            'address' => null,
+            'address' => $address !== '' ? $address : null,
             'customer_type' => $request->validated('customer_type'),
             'business_name' => $request->validated('customer_type') === 'Business'
                 ? $request->validated('business_name')
@@ -40,6 +42,7 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home');
+        return redirect()->intended(route('home'))
+            ->with('status', 'Welcome to JQ Food Hub! Your account is ready.');
     }
 }
