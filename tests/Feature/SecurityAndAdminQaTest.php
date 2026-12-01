@@ -17,6 +17,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -397,6 +398,27 @@ class SecurityAndAdminQaTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('admin.notifications.read-all'))
             ->assertRedirect();
+    }
+
+    public function test_brevo_https_api_mail_transport_sends_otp_email(): void
+    {
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::response(['messageId' => '<test@brevo>'], 201),
+        ]);
+
+        config()->set('mail.default', 'brevo');
+        config()->set('mail.mailers.brevo.key', 'xkeysib-test-key');
+        config()->set('mail.from.address', 'sender@example.com');
+        config()->set('mail.from.name', 'JQ Food Hub');
+
+        Mail::mailer('brevo')->to('otp-user@example.com')->send(new RegistrationOtpMail('Juan Dela Cruz', '654321'));
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.brevo.com/v3/smtp/email'
+                && $request->hasHeader('api-key', 'xkeysib-test-key')
+                && ($request['to'][0]['email'] ?? null) === 'otp-user@example.com'
+                && str_contains((string) ($request['htmlContent'] ?? ''), '654321');
+        });
     }
 
     private function makeUser(string $roleName, string $email): User
