@@ -12,7 +12,7 @@ class AdminCategoryController extends Controller
 {
     public function index(): RedirectResponse
     {
-        return redirect()->route('admin.menu.index', ['type' => 'categories']);
+        return redirect()->route('admin.menu.index');
     }
 
     public function store(Request $request): RedirectResponse

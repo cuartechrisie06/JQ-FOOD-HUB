@@ -11,17 +11,33 @@ use Illuminate\View\View;
 class AdminMenuController extends Controller
 {
     /**
-     * Provide one catalog workspace while retaining the distinct rules for
-     * individually sold products and catering packages.
+     * Unified 5-tab catalog matching the storefront menu sections.
      */
+    public const MENU_TABS = [
+        'budget' => ['label' => 'Budget Meals', 'icon' => 'bi-cash-coin', 'kind' => 'packages', 'group' => 'Budget Meals'],
+        'packages' => ['label' => 'Food Packages', 'icon' => 'bi-box-seam', 'kind' => 'packages', 'group' => null],
+        'snacks' => ['label' => 'Snacks', 'icon' => 'bi-cup-hot', 'kind' => 'packages', 'group' => 'Snacks'],
+        'buffet' => ['label' => 'Buffet Meals', 'icon' => 'bi-egg-fried', 'kind' => 'packages', 'group' => 'Buffet Meals'],
+        'lumpia' => ['label' => 'Lumpia', 'icon' => 'bi-bag-heart', 'kind' => 'products', 'group' => null],
+    ];
+
     public function index(Request $request): View
     {
         $productCount = Product::count();
         $packageCount = FoodPackage::count();
 
-        $defaultType = ($productCount === 0 && $packageCount > 0) ? 'packages' : 'products';
-        $type = $request->input('type', $defaultType);
-        $type = in_array($type, ['products', 'packages', 'categories'], true) ? $type : $defaultType;
+        $requestedTab = (string) $request->input('tab', '');
+        if (! array_key_exists($requestedTab, self::MENU_TABS)) {
+            $legacyType = (string) $request->input('type', '');
+            $requestedTab = match ($legacyType) {
+                'products' => 'lumpia',
+                'packages' => 'packages',
+                default => ($productCount === 0 && $packageCount > 0) ? 'packages' : 'packages',
+            };
+        }
+
+        $tab = $requestedTab;
+        $type = self::MENU_TABS[$tab]['kind'];
 
         $search = trim((string) $request->input('search'));
         $availability = $request->input('availability');
@@ -44,7 +60,17 @@ class AdminMenuController extends Controller
             ->paginate(20, ['*'], 'products_page')
             ->withQueryString();
 
-        $packages = FoodPackage::withCount('items')
+        $tabGroup = self::MENU_TABS[$tab]['group'];
+        $packagesQuery = FoodPackage::withCount('items');
+        if ($tab === 'packages') {
+            if (! in_array($pricingType, ['Fixed', 'Per Pax'], true) && $packageGroup === '') {
+                $packagesQuery->where('pricing_type', 'Fixed');
+            }
+        } elseif ($tabGroup !== null) {
+            $packagesQuery->where('package_group', $tabGroup);
+        }
+
+        $packages = $packagesQuery
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('package_name', 'like', "%{$search}%")
                     ->orWhere('package_group', 'like', "%{$search}%")
@@ -59,7 +85,18 @@ class AdminMenuController extends Controller
             ->paginate(20, ['*'], 'packages_page')
             ->withQueryString();
 
+        $tabCounts = [
+            'budget' => FoodPackage::where('package_group', 'Budget Meals')->count(),
+            'packages' => FoodPackage::where('pricing_type', 'Fixed')->count(),
+            'snacks' => FoodPackage::where('package_group', 'Snacks')->count(),
+            'buffet' => FoodPackage::where('package_group', 'Buffet Meals')->count(),
+            'lumpia' => $productCount,
+        ];
+
         return view('admin.menu.index', [
+            'tab' => $tab,
+            'tabs' => self::MENU_TABS,
+            'tabCounts' => $tabCounts,
             'type' => $type,
             'search' => $search,
             'availability' => $availability,
