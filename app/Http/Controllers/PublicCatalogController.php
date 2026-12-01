@@ -19,7 +19,7 @@ class PublicCatalogController extends Controller
         'budget' => ['label' => 'Budget Meals', 'icon' => 'bi-cash-coin', 'group' => 'Budget Meals'],
         'snacks' => ['label' => 'Snacks', 'icon' => 'bi-cup-hot', 'group' => 'Snacks'],
         'buffet' => ['label' => 'Buffet Meals', 'icon' => 'bi-egg-fried', 'group' => 'Buffet Meals'],
-        'lumpias' => ['label' => 'Lumpias', 'icon' => 'bi-bag-heart', 'group' => null],
+        'lumpias' => ['label' => 'Lumpia', 'icon' => 'bi-bag-heart', 'group' => null],
     ];
 
     /**

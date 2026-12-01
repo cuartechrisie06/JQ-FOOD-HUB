@@ -30,7 +30,7 @@ class CategorySeeder extends Seeder
                 'description' => 'Full buffet meal spreads with viands, rice, and drink options.',
             ],
             [
-                'category_name' => 'Lumpias',
+                'category_name' => 'Lumpia',
                 'description' => 'Signature fresh, fried, and ready-to-cook handmade lumpia selections.',
             ],
         ];

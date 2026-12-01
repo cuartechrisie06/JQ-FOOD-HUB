@@ -55,11 +55,8 @@
                     <span class="link-inner"><i class="bi bi-calendar-week" aria-hidden="true"></i> Order Calendar</span>
                 </a>
                 <div class="nav-header">Store Catalog</div>
-                <a class="nav-item-link {{ request()->routeIs('admin.menu.*', 'admin.products.*', 'admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.menu.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.menu.*', 'admin.products.*', 'admin.packages.*', 'admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.menu.index') }}">
                     <span class="link-inner"><i class="bi bi-journal-richtext" aria-hidden="true"></i> Menu</span>
-                </a>
-                <a class="nav-item-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}">
-                    <span class="link-inner"><i class="bi bi-tags" aria-hidden="true"></i> Categories</span>
                 </a>
 
                 <div class="nav-header">Reports &amp; Feedback</div>

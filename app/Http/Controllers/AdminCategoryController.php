@@ -10,11 +10,9 @@ use Illuminate\View\View;
 
 class AdminCategoryController extends Controller
 {
-    public function index(): View
+    public function index(): RedirectResponse
     {
-        return view('admin.categories.index', [
-            'categories' => Category::withCount('products')->orderBy('category_name')->get(),
-        ]);
+        return redirect()->route('admin.menu.index', ['type' => 'categories']);
     }
 
     public function store(Request $request): RedirectResponse

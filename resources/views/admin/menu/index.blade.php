@@ -85,6 +85,7 @@
     </div>
 </div>
 
+@if($type !== 'categories')
 <div class="card mb-4"><div class="card-body">
     <form class="row g-3 align-items-end" method="GET" action="{{ route('admin.menu.index') }}">
         <input type="hidden" name="type" value="{{ $type }}">
@@ -151,13 +152,82 @@
         </div>
     @endif
 </div></div>
+@endif
 
 <ul class="nav nav-tabs mb-3" role="tablist">
     <li class="nav-item"><a class="nav-link {{ $type === 'products' ? 'active' : '' }}" href="{{ route('admin.menu.index', ['type' => 'products']) }}">Products ({{ $productCount }})</a></li>
     <li class="nav-item"><a class="nav-link {{ $type === 'packages' ? 'active' : '' }}" href="{{ route('admin.menu.index', ['type' => 'packages']) }}">Packages ({{ $packageCount }})</a></li>
+    <li class="nav-item"><a class="nav-link {{ $type === 'categories' ? 'active' : '' }}" href="{{ route('admin.menu.index', ['type' => 'categories']) }}">Categories ({{ $categories->count() }})</a></li>
 </ul>
 
-@if($type === 'products')
+@if($type === 'categories')
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h6 fw-bold mb-3">Add Menu Category</h2>
+            <form method="POST" action="{{ route('admin.categories.store') }}" class="row g-3 align-items-end">
+                @csrf
+                <div class="col-md-4">
+                    <label class="form-label" for="category_name">Category Name <span class="text-danger">*</span></label>
+                    <input id="category_name" name="category_name" class="form-control" maxlength="60" value="{{ old('category_name') }}" placeholder="e.g. Lumpia" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="category_description">Description <span class="text-muted fw-normal">(optional)</span></label>
+                    <input id="category_description" name="description" class="form-control" maxlength="255" value="{{ old('description') }}" placeholder="Short note about this menu category">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-jq" type="submit"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Category Name &amp; Description</th>
+                        <th class="text-center">Products</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($categories as $category)
+                        <tr>
+                            <td>
+                                <form method="POST" action="{{ route('admin.categories.update', $category) }}" class="row g-2 align-items-center">
+                                    @csrf @method('PUT')
+                                    <div class="col-md-4">
+                                        <input name="category_name" class="form-control form-control-sm fw-semibold" maxlength="60" value="{{ $category->category_name }}" aria-label="Category name" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input name="description" class="form-control form-control-sm" maxlength="255" value="{{ $category->description }}" placeholder="Description (optional)" aria-label="Category description">
+                                    </div>
+                                    <div class="col-md-2 d-grid">
+                                        <button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
+                                    </div>
+                                </form>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border">{{ $category->products_count }}</span>
+                            </td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="Delete category {{ $category->category_name }}?" data-confirm-label="Yes, delete">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" @disabled($category->products_count > 0) title="{{ $category->products_count > 0 ? 'Remove or reassign products first' : 'Delete category' }}">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="3" class="text-center text-muted py-4">No categories yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@elseif($type === 'products')
     <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
         <thead>
             <tr>

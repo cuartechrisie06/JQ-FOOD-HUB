@@ -21,7 +21,7 @@ class AdminMenuController extends Controller
 
         $defaultType = ($productCount === 0 && $packageCount > 0) ? 'packages' : 'products';
         $type = $request->input('type', $defaultType);
-        $type = in_array($type, ['products', 'packages'], true) ? $type : $defaultType;
+        $type = in_array($type, ['products', 'packages', 'categories'], true) ? $type : $defaultType;
 
         $search = trim((string) $request->input('search'));
         $availability = $request->input('availability');
@@ -67,7 +67,7 @@ class AdminMenuController extends Controller
             'stock' => $stock,
             'packageGroup' => $packageGroup,
             'pricingType' => $pricingType,
-            'categories' => Category::orderBy('category_name')->get(),
+            'categories' => Category::withCount('products')->orderBy('category_name')->get(),
             'packageGroups' => FoodPackage::whereNotNull('package_group')
                 ->where('package_group', '!=', '')
                 ->distinct()
