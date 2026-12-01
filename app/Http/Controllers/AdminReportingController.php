@@ -7,6 +7,7 @@ use App\Models\CateringBooking;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Review;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -54,6 +55,22 @@ class AdminReportingController extends Controller
             'recentOrders' => Order::with(['user', 'calendar'])
                 ->orderByDesc('created_at')
                 ->limit(8)
+                ->get(),
+            'lowStockProducts' => Product::with('category')
+                ->where('is_available', true)
+                ->where('stock_qty', '<=', 10)
+                ->orderBy('stock_qty')
+                ->orderBy('product_name')
+                ->limit(6)
+                ->get(),
+            'upcomingEvents' => Order::with(['user', 'calendar', 'booking.foodPackage'])
+                ->whereIn('order_type', ['Catering', 'Bulk', 'Packed Lunch'])
+                ->whereNotIn('status', ['Cancelled', 'Completed'])
+                ->whereHas('calendar', fn ($query) => $query
+                    ->whereDate('slot_date', '>=', $today->toDateString())
+                    ->whereDate('slot_date', '<=', $today->copy()->addDays(7)->toDateString()))
+                ->orderBy('calendar_id')
+                ->limit(6)
                 ->get(),
         ]);
     }
@@ -243,6 +260,23 @@ class AdminReportingController extends Controller
             $dailySales[] = ['date' => $key, 'amount' => $amount];
         }
 
+        $salesByOrderType = Payment::query()
+            ->join('orders', 'orders.order_id', '=', 'payments.order_id')
+            ->where('payments.status', 'Verified')
+            ->whereBetween('payments.verified_at', [$from, $to])
+            ->selectRaw('orders.order_type, SUM(payments.amount) as total, COUNT(DISTINCT orders.order_id) as order_count')
+            ->groupBy('orders.order_type')
+            ->orderByDesc('total')
+            ->get();
+
+        $salesByPaymentMethod = Payment::query()
+            ->where('status', 'Verified')
+            ->whereBetween('verified_at', [$from, $to])
+            ->selectRaw('payment_method, SUM(amount) as total, COUNT(*) as payment_count')
+            ->groupBy('payment_method')
+            ->orderByDesc('total')
+            ->get();
+
         return [
             'from' => $from,
             'to' => $to,
@@ -255,6 +289,8 @@ class AdminReportingController extends Controller
             'chartLabels' => $chartLabels,
             'chartValues' => $chartValues,
             'dailySales' => $dailySales,
+            'salesByOrderType' => $salesByOrderType,
+            'salesByPaymentMethod' => $salesByPaymentMethod,
         ];
     }
 }

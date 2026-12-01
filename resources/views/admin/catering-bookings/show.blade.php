@@ -37,7 +37,14 @@
         @if($booking->rejection_reason)
             <div class="col-12 text-danger"><strong>Rejection Reason:</strong> {{ $booking->rejection_reason }}</div>
         @endif
-        @if($booking->order)<div class="col-12"><strong>Order:</strong> JQ-{{ str_pad($booking->order_id, 4, '0', STR_PAD_LEFT) }}</div>@endif
+        @if($booking->order)
+            <div class="col-12">
+                <strong>Order:</strong>
+                <a class="fw-bold text-danger text-decoration-none" href="{{ route('admin.orders.show', $booking->order) }}">
+                    JQ-{{ str_pad($booking->order_id, 4, '0', STR_PAD_LEFT) }} &rarr;
+                </a>
+            </div>
+        @endif
     </div>
 </div></div>
 @if($booking->status === 'Pending' && ! $booking->order_id)

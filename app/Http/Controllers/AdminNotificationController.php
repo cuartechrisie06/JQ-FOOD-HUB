@@ -29,4 +29,13 @@ class AdminNotificationController extends Controller
 
         return back()->with('status', 'Notification marked as read.');
     }
+
+    public function markAllRead(): RedirectResponse
+    {
+        auth()->user()->notifications()
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return back()->with('status', 'All notifications marked as read.');
+    }
 }

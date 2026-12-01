@@ -2,15 +2,75 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Payment;
 use App\Services\OrderNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminPaymentController extends Controller
 {
+    public function recordBalance(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'payment_method' => ['required', Rule::in(['Cash', 'E-Wallet', 'Bank Transfer'])],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'reference_no' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        try {
+            $payment = DB::transaction(function () use ($order, $validated) {
+                $lockedOrder = Order::where('order_id', $order->order_id)->lockForUpdate()->firstOrFail();
+
+                if ($lockedOrder->status === 'Cancelled') {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Cannot record a payment for a cancelled order.',
+                    ]);
+                }
+
+                $verifiedPaid = (float) $lockedOrder->payments()->where('status', 'Verified')->sum('amount');
+                $remaining = max(0.0, round((float) $lockedOrder->total_amount - $verifiedPaid, 2));
+
+                if ($remaining <= 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'This order is already paid in full.',
+                    ]);
+                }
+
+                $amount = round((float) $validated['amount'], 2);
+                if ($amount > $remaining) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Payment amount cannot exceed the remaining balance of ₱'.number_format($remaining, 2).'.',
+                    ]);
+                }
+
+                return Payment::create([
+                    'order_id' => $lockedOrder->order_id,
+                    'verified_by' => auth()->id(),
+                    'payment_method' => $validated['payment_method'],
+                    'payment_type' => $verifiedPaid > 0 ? 'Balance' : 'Full Payment',
+                    'amount' => $amount,
+                    'reference_no' => isset($validated['reference_no']) && trim($validated['reference_no']) !== ''
+                        ? trim($validated['reference_no'])
+                        : null,
+                    'proof_image' => null,
+                    'status' => 'Verified',
+                    'rejection_reason' => null,
+                    'submitted_at' => now(),
+                    'verified_at' => now(),
+                ]);
+            });
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
+
+        app(OrderNotificationService::class)->notifyPaymentReviewed($payment->fresh('order'));
+
+        return back()->with('status', 'Balance payment recorded and verified.');
+    }
     public function verify(Payment $payment): RedirectResponse
     {
         try {

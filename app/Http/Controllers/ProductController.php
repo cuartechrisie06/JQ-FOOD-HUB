@@ -6,6 +6,7 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -80,5 +81,16 @@ class ProductController extends Controller
         $product->update(['is_available' => ! $product->is_available]);
 
         return back()->with('status', 'Product availability updated.');
+    }
+
+    public function updateStock(Request $request, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'stock_qty' => ['required', 'integer', 'min:0', 'max:99999'],
+        ]);
+
+        $product->update(['stock_qty' => (int) $validated['stock_qty']]);
+
+        return back()->with('status', "Stock updated for {$product->product_name}.");
     }
 }

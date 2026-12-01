@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminAvailabilityCalendarController;
+use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminCateringBookingController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminOrderController;
@@ -127,11 +128,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/availability-calendar/events', [AdminAvailabilityCalendarController::class, 'events'])->name('admin.availability.events');
     Route::post('/availability-calendar', [AdminAvailabilityCalendarController::class, 'store'])->name('admin.availability.store');
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('admin.orders.index');
+    Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('admin.orders.show');
+    Route::get('/orders/{order}/print', [AdminOrderController::class, 'printSlip'])->name('admin.orders.print');
     Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('admin.orders.status');
+    Route::post('/orders/{order}/balance-payment', [AdminPaymentController::class, 'recordBalance'])->name('admin.orders.balance-payment');
     Route::patch('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('admin.payments.verify');
     Route::patch('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('admin.payments.reject');
     Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications.index');
+    Route::post('/notifications/read-all', [AdminNotificationController::class, 'markAllRead'])->name('admin.notifications.read-all');
     Route::patch('/notifications/{notification}/read', [AdminNotificationController::class, 'markRead'])->name('admin.notifications.read');
+    Route::get('/categories', [AdminCategoryController::class, 'index'])->name('admin.categories.index');
+    Route::post('/categories', [AdminCategoryController::class, 'store'])->name('admin.categories.store');
+    Route::put('/categories/{category}', [AdminCategoryController::class, 'update'])->name('admin.categories.update');
+    Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy'])->name('admin.categories.destroy');
     Route::resource('products', ProductController::class)->except(['show'])->names([
         'index' => 'admin.products.index',
         'create' => 'admin.products.create',
@@ -141,6 +150,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         'destroy' => 'admin.products.destroy',
     ]);
     Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+    Route::patch('products/{product}/stock', [ProductController::class, 'updateStock'])->name('admin.products.stock');
     Route::post('products/import', [ProductImportController::class, 'import'])->name('products.import');
     Route::get('products/import/template', [ProductImportController::class, 'template'])->name('products.import.template');
     Route::resource('packages', FoodPackageController::class)->except(['show'])->names([

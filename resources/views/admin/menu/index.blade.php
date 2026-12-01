@@ -186,12 +186,15 @@
                 <td>{{ $product->category?->category_name ?? '—' }}</td>
                 <td>₱{{ number_format($product->unit_price, 2) }}</td>
                 <td>
+                    <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="d-inline-flex align-items-center gap-1">
+                        @csrf @method('PATCH')
+                        <input type="number" name="stock_qty" min="0" max="99999" value="{{ $product->stock_qty }}" class="form-control form-control-sm text-center" style="width: 72px;" aria-label="Stock for {{ $product->product_name }}" required>
+                        <button class="btn btn-sm btn-outline-dark" type="submit" title="Update stock">Save</button>
+                    </form>
                     @if($product->stock_qty <= 0)
-                        <span class="badge text-bg-danger">Out (0)</span>
+                        <div class="mt-1"><span class="badge text-bg-danger">Out (0)</span></div>
                     @elseif($product->stock_qty <= 10)
-                        <span class="badge text-bg-warning">Low ({{ $product->stock_qty }})</span>
-                    @else
-                        {{ $product->stock_qty }}
+                        <div class="mt-1"><span class="badge text-bg-warning">Low</span></div>
                     @endif
                 </td>
                 <td>

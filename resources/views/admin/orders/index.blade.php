@@ -125,8 +125,15 @@
                 @endphp
                 <tr>
                     <td>
-                        <div class="fw-bold text-dark text-nowrap"><i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i>{{ $ref }}</div>
+                        <div class="fw-bold text-dark text-nowrap">
+                            <a href="{{ route('admin.orders.show', $order) }}" class="text-dark text-decoration-none hover-red">
+                                <i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i>{{ $ref }}
+                            </a>
+                        </div>
                         <span class="badge bg-light text-secondary border small">{{ $order->order_type }}</span>
+                        <div class="mt-1">
+                            <a href="{{ route('admin.orders.show', $order) }}" class="small text-decoration-none fw-semibold">Details &rarr;</a>
+                        </div>
                     </td>
                     <td>
                         <div class="fw-semibold text-dark">{{ $order->user->full_name }}</div>

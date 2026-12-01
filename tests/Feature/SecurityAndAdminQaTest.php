@@ -279,6 +279,126 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertDatabaseMissing('registration_otps', ['email' => 'maria@example.com']);
     }
 
+    public function test_admin_order_details_print_slip_and_balance_payment_recording(): void
+    {
+        $calendar = AvailabilityCalendar::getOrCreateForDate(today()->addDays(2)->toDateString());
+        $order = Order::create([
+            'user_id' => $this->customer->user_id,
+            'calendar_id' => $calendar->calendar_id,
+            'order_type' => 'Bulk',
+            'fulfillment_method' => 'Delivery',
+            'fulfillment_time' => '13:00:00',
+            'delivery_address' => 'Mankilam, Tagum City',
+            'total_amount' => 1000,
+            'downpayment_amount' => 500,
+            'status' => 'Confirmed',
+            'notes' => 'Gate 2',
+            'created_at' => now(),
+        ]);
+        $order->payments()->create([
+            'verified_by' => $this->admin->user_id,
+            'payment_method' => 'E-Wallet',
+            'payment_type' => 'Down Payment',
+            'amount' => 500,
+            'status' => 'Verified',
+            'submitted_at' => now(),
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Mankilam, Tagum City')
+            ->assertSee('Gate 2')
+            ->assertSee('500.00');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.print', $order))
+            ->assertOk()
+            ->assertSee('Order Slip')
+            ->assertSee('Mankilam, Tagum City');
+
+        // Overpayment above remaining balance is rejected
+        $this->actingAs($this->admin)
+            ->post(route('admin.orders.balance-payment', $order), [
+                'payment_method' => 'Cash',
+                'amount' => 600,
+            ])
+            ->assertSessionHasErrors('amount');
+
+        // Exact remaining balance succeeds and marks paid in full
+        $this->actingAs($this->admin)
+            ->post(route('admin.orders.balance-payment', $order), [
+                'payment_method' => 'Cash',
+                'amount' => 500,
+                'reference_no' => 'CASH-001',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->order_id,
+            'payment_type' => 'Balance',
+            'payment_method' => 'Cash',
+            'amount' => '500.00',
+            'status' => 'Verified',
+        ]);
+
+        // Reports reflect verified revenue breakdowns
+        $this->actingAs($this->admin)
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee('Verified Revenue by Order Type')
+            ->assertSee('Verified Revenue by Payment Method');
+    }
+
+    public function test_admin_category_crud_inline_stock_update_and_notifications_read_all(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.categories.store'), [
+                'category_name' => 'Frozen Specialties',
+                'description' => 'Ready to fry items',
+            ])
+            ->assertRedirect();
+
+        $category = Category::where('category_name', 'Frozen Specialties')->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.categories.update', $category), [
+                'category_name' => 'Frozen Lumpia',
+                'description' => 'Updated description',
+            ])
+            ->assertRedirect();
+
+        $product = Product::create([
+            'category_id' => $category->category_id,
+            'product_name' => 'Pork Shanghai Pack',
+            'description' => null,
+            'unit' => 'pack',
+            'unit_price' => 180,
+            'stock_qty' => 5,
+            'lead_time_days' => 1,
+            'image_path' => null,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        // Cannot delete category while products are assigned
+        $this->actingAs($this->admin)
+            ->delete(route('admin.categories.destroy', $category))
+            ->assertSessionHasErrors('category');
+
+        // Inline stock update works
+        $this->actingAs($this->admin)
+            ->patch(route('admin.products.stock', $product), ['stock_qty' => 42])
+            ->assertRedirect();
+        $this->assertSame(42, $product->fresh()->stock_qty);
+
+        // Notifications mark-all-read works
+        $this->actingAs($this->admin)
+            ->post(route('admin.notifications.read-all'))
+            ->assertRedirect();
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([

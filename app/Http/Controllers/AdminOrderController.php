@@ -62,6 +62,29 @@ class AdminOrderController extends Controller
         ]);
     }
 
+    public function show(Order $order): View
+    {
+        $order->load(['user', 'calendar', 'items.product', 'items.foodPackage', 'payments.verifier', 'booking.foodPackage']);
+        $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+        $remainingBalance = max(0.0, round((float) $order->total_amount - $verifiedPaid, 2));
+
+        return view('admin.orders.show', [
+            'order' => $order,
+            'transitions' => app(OrderStatusService::class),
+            'verifiedPaid' => $verifiedPaid,
+            'remainingBalance' => $remainingBalance,
+        ]);
+    }
+
+    public function printSlip(Order $order): View
+    {
+        $order->load(['user', 'calendar', 'items.product', 'items.foodPackage', 'payments', 'booking.foodPackage']);
+        $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+        $remainingBalance = max(0.0, round((float) $order->total_amount - $verifiedPaid, 2));
+
+        return view('admin.orders.print', compact('order', 'verifiedPaid', 'remainingBalance'));
+    }
+
     public function updateStatus(UpdateOrderStatusRequest $request, Order $order): RedirectResponse
     {
         app(OrderStatusService::class)->transition($order, $request->validated('status'));

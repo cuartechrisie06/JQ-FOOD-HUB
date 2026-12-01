@@ -124,6 +124,61 @@
     </div>
 </div>
 
+<!-- Low Stock & Upcoming Events -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
+                <h2 class="h6 fw-bold text-dark mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-1" aria-hidden="true"></i> Low-Stock Alerts</h2>
+                <a href="{{ route('admin.menu.index', ['type' => 'products', 'stock' => 'low']) }}" class="small fw-semibold text-decoration-none">Manage stock &rarr;</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @forelse($lowStockProducts as $product)
+                    <a href="{{ route('admin.products.edit', $product) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-semibold text-dark">{{ $product->product_name }}</div>
+                            <div class="small text-muted">{{ $product->category->category_name ?? 'Product' }}</div>
+                        </div>
+                        <span class="badge-status {{ $product->stock_qty <= 0 ? 'badge-danger' : 'badge-warning' }}">
+                            {{ $product->stock_qty <= 0 ? 'Out of stock' : $product->stock_qty.' left' }}
+                        </span>
+                    </a>
+                @empty
+                    <div class="list-group-item text-muted small py-4 text-center">All available products have healthy stock levels.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
+                <h2 class="h6 fw-bold text-dark mb-0"><i class="bi bi-calendar-event-fill text-danger me-1" aria-hidden="true"></i> Upcoming Events &amp; Bulk Orders (7 Days)</h2>
+                <a href="{{ route('admin.availability.index') }}" class="small fw-semibold text-decoration-none">Open calendar &rarr;</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @forelse($upcomingEvents as $eventOrder)
+                    <a href="{{ route('admin.orders.show', $eventOrder) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-semibold text-dark">
+                                {{ $eventOrder->calendar->slot_date->format('D, M j') }}
+                                @if($eventOrder->fulfillment_time)&middot; {{ substr($eventOrder->fulfillment_time, 0, 5) }}@endif
+                            </div>
+                            <div class="small text-muted">
+                                {{ $eventOrder->user->full_name }} &middot; {{ $eventOrder->order_type }}
+                                @if($eventOrder->booking)({{ $eventOrder->booking->guest_count }} pax)@endif
+                            </div>
+                        </div>
+                        @include('partials.status-badge', ['status' => $eventOrder->status])
+                    </a>
+                @empty
+                    <div class="list-group-item text-muted small py-4 text-center">No catering or bulk orders scheduled in the next 7 days.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Recent Orders Table -->
 <div class="card">
     <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
@@ -147,7 +202,9 @@
             @forelse($recentOrders as $order)
                 <tr>
                     <td class="fw-bold text-dark">
-                        <i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i> JQ-{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}
+                        <a href="{{ route('admin.orders.show', $order) }}" class="text-dark text-decoration-none hover-red">
+                            <i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i> JQ-{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}
+                        </a>
                     </td>
                     <td>
                         <div class="fw-semibold text-dark">{{ $order->user->full_name }}</div>
