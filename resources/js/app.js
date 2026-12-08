@@ -183,6 +183,38 @@ function initCheckout() {
         radios.forEach((radio) => radio.addEventListener('change', update));
         update();
     }
+
+    const dateInput = document.getElementById('fulfillment_date');
+    const timeSelect = document.querySelector('[data-store-time-select]');
+    const closedNotice = document.getElementById('time-closed-notice');
+    if (dateInput && timeSelect) {
+        const todayStr = timeSelect.dataset.today || '';
+        const nowTimeStr = timeSelect.dataset.nowTime || '';
+
+        const updateSlots = () => {
+            const isToday = dateInput.value === todayStr && todayStr !== '';
+            let enabledCount = 0;
+
+            Array.from(timeSelect.options).forEach((option) => {
+                if (!option.value) return;
+                const isPast = isToday && nowTimeStr !== '' && option.value < nowTimeStr;
+                option.disabled = isPast;
+                option.hidden = isPast;
+                if (!isPast) enabledCount += 1;
+            });
+
+            if (timeSelect.selectedOptions[0]?.disabled) {
+                timeSelect.value = '';
+            }
+
+            if (closedNotice) {
+                closedNotice.hidden = !(isToday && enabledCount === 0);
+            }
+        };
+
+        dateInput.addEventListener('change', updateSlots);
+        updateSlots();
+    }
 }
 
 /* ------------------------------------------------------------------

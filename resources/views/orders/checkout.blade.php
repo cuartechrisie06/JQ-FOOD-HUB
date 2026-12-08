@@ -63,8 +63,23 @@
 
                     <div class="col-md-6">
                         <label class="form-label" for="fulfillment_time">Preferred Time</label>
-                        <input class="form-control" type="time" name="fulfillment_time" id="fulfillment_time" value="{{ old('fulfillment_time') }}" required aria-describedby="time-help">
+                        <select class="form-select @error('fulfillment_time') is-invalid @enderror"
+                                name="fulfillment_time"
+                                id="fulfillment_time"
+                                data-store-time-select
+                                data-today="{{ today()->toDateString() }}"
+                                data-now-time="{{ now()->format('H:i') }}"
+                                required
+                                aria-describedby="time-help">
+                            <option value="">Select a time (8:00 AM &ndash; 6:00 PM)</option>
+                            @foreach($timeSlots as $value => $label)
+                                <option value="{{ $value }}" @selected(old('fulfillment_time') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
                         <div class="form-text" id="time-help">Store hours: Mon&ndash;Sat, 8:00 AM &ndash; 6:00 PM.</div>
+                        <div class="form-text text-danger fw-semibold" id="time-closed-notice" hidden>
+                            No remaining time slots for today. Please choose another fulfillment date.
+                        </div>
                     </div>
 
                     <div class="col-12" data-delivery-fields @if($selectedMethod !== 'Delivery') hidden @endif>

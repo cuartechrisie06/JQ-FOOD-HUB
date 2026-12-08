@@ -249,6 +249,41 @@ class CustomerOrderingTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
+    public function test_checkout_rejects_preferred_time_outside_store_hours(): void
+    {
+        $product = $this->createProduct($this->regularCategory, 'Store Hours Lumpia', 100, 1);
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 1]);
+        $tomorrow = today()->addDay()->toDateString();
+
+        // Before store open (8:00 AM)
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => $tomorrow,
+            'fulfillment_time' => '07:30',
+            'payment_method' => 'Cash',
+        ])->assertSessionHasErrors('fulfillment_time');
+
+        // After store close (6:00 PM)
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => $tomorrow,
+            'fulfillment_time' => '18:30',
+            'payment_method' => 'Cash',
+        ])->assertSessionHasErrors('fulfillment_time');
+
+        $this->assertDatabaseCount('orders', 0);
+
+        // Exactly at closing boundary (18:00) is accepted
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => $tomorrow,
+            'fulfillment_time' => '18:00',
+            'payment_method' => 'Cash',
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('orders', 1);
+    }
+
     private function placeOrder(string $date)
     {
         return $this->post('/checkout', [

@@ -62,6 +62,7 @@ class CheckoutController extends Controller
             'defaultAddress' => auth()->user()->address,
             'minimumDate' => today()->addDays($summary['max_lead_time'])->toDateString(),
             'maximumDate' => today()->addDays((int) config('jqfood.max_order_advance_days', 90))->toDateString(),
+            'timeSlots' => $this->storeHourTimeSlots(),
             'checkoutToken' => $checkoutToken,
         ]);
     }
@@ -311,5 +312,23 @@ class CheckoutController extends Controller
             'remaining_balance' => $remainingBalance,
             'max_lead_time' => (int) $products->max('lead_time_days'),
         ];
+    }
+
+    /**
+     * Build 30-minute fulfillment time options strictly within store hours.
+     *
+     * @return array<string, string>
+     */
+    private function storeHourTimeSlots(): array
+    {
+        $open = Carbon::createFromFormat('H:i', (string) config('jqfood.store_open_time', '08:00'));
+        $close = Carbon::createFromFormat('H:i', (string) config('jqfood.store_close_time', '18:00'));
+        $slots = [];
+
+        for ($cursor = $open->copy(); $cursor->lte($close); $cursor->addMinutes(30)) {
+            $slots[$cursor->format('H:i')] = $cursor->format('g:i A');
+        }
+
+        return $slots;
     }
 }

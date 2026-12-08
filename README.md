@@ -37,7 +37,7 @@ To rotate an existing Owner account's email/password and log out all active sess
 php artisan owner:rotate --logout-all
 ```
 
-No Admin account is seeded by default; create one from **Admin → Users** while signed in as the Owner.
+No Admin account is seeded by default; Admin and Owner roles are managed directly in the database rather than through the web interface.
 
 To run the application with the Vite development server and queue worker, use:
 

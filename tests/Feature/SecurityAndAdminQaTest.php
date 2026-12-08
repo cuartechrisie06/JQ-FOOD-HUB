@@ -830,6 +830,32 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertSame('-50', $rows[1][1]);
     }
 
+    public function test_admin_roles_cannot_be_created_or_assigned_from_web_ui(): void
+    {
+        $this->actingAs($this->owner)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertDontSee('Create Admin Account');
+
+        $this->actingAs($this->owner)
+            ->post('/admin/users', [
+                'full_name' => 'Rogue Admin',
+                'email' => 'rogue@example.com',
+                'phone' => '09170000009',
+                'password' => 'StrongPass1234!',
+                'password_confirmation' => 'StrongPass1234!',
+            ])
+            ->assertStatus(405);
+
+        $adminRoleId = Role::where('role_name', 'Admin')->value('role_id');
+        $this->actingAs($this->owner)
+            ->patch("/admin/users/{$this->customer->user_id}/role", ['role_id' => $adminRoleId])
+            ->assertNotFound();
+
+        $this->assertSame('Customer', $this->customer->fresh()->role->role_name);
+        $this->assertDatabaseMissing('users', ['email' => 'rogue@example.com']);
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([

@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -25,7 +23,7 @@ class UserManagementController extends Controller
 
         $users = User::with('role')
             ->when($request->filled('search'), function ($query) use ($validated) {
-                $search = trim($validated['search']);
+                $search = addcslashes(trim($validated['search']), '%_\\');
                 $query->where(function ($sub) use ($search) {
                     $sub->where('full_name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
@@ -43,39 +41,7 @@ class UserManagementController extends Controller
 
         return view('admin.users', [
             'users' => $users,
-            'roles' => Role::whereIn('role_name', ['Customer', 'Admin'])->orderBy('role_name')->get(),
         ]);
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $request->merge([
-            'email' => Str::lower(trim((string) $request->input('email'))),
-        ]);
-
-        $validated = $request->validate([
-            'full_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:100', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
-        ]);
-
-        $adminRole = Role::where('role_name', 'Admin')->firstOrFail();
-
-        User::create([
-            'role_id' => $adminRole->role_id,
-            'full_name' => $validated['full_name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'password_hash' => Hash::make($validated['password']),
-            'address' => null,
-            'customer_type' => null,
-            'business_name' => null,
-            'status' => 'Active',
-            'created_at' => now(),
-        ]);
-
-        return back()->with('status', 'Admin account created.');
     }
 
     public function updateStatus(Request $request, User $user): RedirectResponse
@@ -100,26 +66,5 @@ class UserManagementController extends Controller
         }
 
         return back()->with('status', 'Account status updated.');
-    }
-
-    public function updateRole(Request $request, User $user): RedirectResponse
-    {
-        $validated = $request->validate([
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'role_id')],
-        ]);
-
-        $role = Role::findOrFail($validated['role_id']);
-
-        if ($user->role->role_name === 'Owner' || $role->role_name === 'Owner') {
-            return back()->withErrors(['role_id' => 'The Owner account and Owner role cannot be changed here.']);
-        }
-
-        if (! in_array($role->role_name, ['Customer', 'Admin'], true)) {
-            return back()->withErrors(['role_id' => 'Only Customer and Admin roles are available.']);
-        }
-
-        $user->update(['role_id' => $role->role_id]);
-
-        return back()->with('status', 'User role updated.');
     }
 }

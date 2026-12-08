@@ -176,9 +176,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     Route::middleware('owner')->group(function () {
         Route::get('/users', [UserManagementController::class, 'index'])->name('admin.users.index');
-        Route::post('/users', [UserManagementController::class, 'store'])->name('admin.users.store');
         Route::patch('/users/{user}/status', [UserManagementController::class, 'updateStatus'])->name('admin.users.status');
-        Route::patch('/users/{user}/role', [UserManagementController::class, 'updateRole'])->name('admin.users.role');
         Route::post('/security/logout-all-sessions', [AdminSecurityController::class, 'logoutAllSessions'])->name('admin.security.logout-all-sessions');
     });
 });

@@ -1,20 +1,12 @@
 @extends('layouts.admin')
 @section('title', 'Manage Users')
 @section('content')
-<h1 class="h3 mb-4">Manage Users</h1>
-
-<div class="card mb-4"><div class="card-body">
-<h2 class="h5 fw-bold mb-3">Create Admin Account</h2>
-<form method="POST" action="{{ route('admin.users.store') }}" class="row g-3">
-@csrf
-<div class="col-md-6"><label class="form-label" for="admin_full_name">Full Name</label><input id="admin_full_name" class="form-control" name="full_name" value="{{ old('full_name') }}" required></div>
-<div class="col-md-6"><label class="form-label" for="admin_email">Email</label><input id="admin_email" type="email" class="form-control" name="email" value="{{ old('email') }}" required></div>
-<div class="col-md-4"><label class="form-label" for="admin_phone">Phone</label><input id="admin_phone" class="form-control" name="phone" value="{{ old('phone') }}" required></div>
-<div class="col-md-4"><label class="form-label" for="admin_password">Password</label><div class="input-group"><input id="admin_password" type="password" class="form-control" name="password" minlength="12" required autocomplete="new-password"><button class="btn btn-outline-secondary" type="button" data-password-toggle="admin_password" aria-label="Show password" aria-pressed="false" title="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
-<div class="col-md-4"><label class="form-label" for="admin_password_confirmation">Confirm Password</label><div class="input-group"><input id="admin_password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password"><button class="btn btn-outline-secondary" type="button" data-password-toggle="admin_password_confirmation" aria-label="Show confirm password" aria-pressed="false" title="Show confirm password"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
-<div class="col-12"><button class="btn btn-jq" type="submit">Create Admin</button></div>
-</form>
-</div></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Manage Users</h1>
+        <p class="text-muted small mb-0">Admin and Owner role assignments are managed directly in the database for security.</p>
+    </div>
+</div>
 
 <div class="card mb-4"><div class="card-body">
 <form method="GET" action="{{ route('admin.users.index') }}" class="row g-3 align-items-end" data-autosubmit role="search">
@@ -26,8 +18,8 @@
 </div></div>
 
 <div class="card"><div class="card-body table-responsive">
-<table class="table align-middle">
-<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+<table class="table align-middle mb-0">
+<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
 <tbody>
 @forelse($users as $user)
 <tr>
@@ -35,18 +27,16 @@
 <td>
 @if($user->role->role_name === 'Owner')
 <span class="badge text-bg-dark">Owner</span>
+@elseif($user->role->role_name === 'Admin')
+<span class="badge text-bg-danger">Admin</span>
 @else
-<form method="POST" action="{{ route('admin.users.role', $user) }}" class="d-flex gap-2">
-@csrf @method('PATCH')
-<select class="form-select form-select-sm" name="role_id" aria-label="Role">
-@foreach($roles as $role)<option value="{{ $role->role_id }}" @selected($user->role_id === $role->role_id)>{{ $role->role_name }}</option>@endforeach
-</select>
-<button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
-</form>
+<span class="badge text-bg-light border text-dark">Customer</span>
 @endif
 </td>
-<td>{{ $user->status }}</td>
 <td>
+<span class="badge-status {{ $user->status === 'Active' ? 'badge-success' : 'badge-secondary' }}">{{ $user->status }}</span>
+</td>
+<td class="text-end">
 @if($user->role->role_name !== 'Owner')
 <form method="POST" action="{{ route('admin.users.status', $user) }}">
 @csrf @method('PATCH')

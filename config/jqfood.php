@@ -2,6 +2,8 @@
 
 return [
     'default_max_bookings' => 2,
+    'store_open_time' => '08:00',
+    'store_close_time' => '18:00',
     'max_calendar_range_days' => 62,
     'max_admin_calendar_range_days' => 93,
     'max_report_range_days' => 366,
