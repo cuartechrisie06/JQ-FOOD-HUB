@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::dropIfExists('email_change_otps');
+
         Schema::create('email_change_otps', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id')->unique();
+            $table->unsignedInteger('user_id')->unique();
             $table->string('new_email', 100)->index();
             $table->string('otp_hash', 255);
             $table->unsignedTinyInteger('attempts')->default(0);
