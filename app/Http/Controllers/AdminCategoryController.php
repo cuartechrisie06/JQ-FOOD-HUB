@@ -19,7 +19,7 @@ class AdminCategoryController extends Controller
     {
         $validated = $request->validate([
             'category_name' => ['required', 'string', 'max:60', 'unique:categories,category_name'],
-            'description' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:200'],
         ]);
 
         Category::create([
@@ -41,7 +41,7 @@ class AdminCategoryController extends Controller
                 'max:60',
                 Rule::unique('categories', 'category_name')->ignore($category->category_id, 'category_id'),
             ],
-            'description' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:200'],
         ]);
 
         $category->update([

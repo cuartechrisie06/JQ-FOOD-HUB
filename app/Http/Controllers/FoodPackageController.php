@@ -35,7 +35,7 @@ class FoodPackageController extends Controller
 
             unset($data['image'], $data['items']);
             $package = FoodPackage::create($data);
-            $this->syncItems($package, $request->input('items', []));
+            $this->syncItems($package, $request->validated('items', []));
 
             return redirect()->route('admin.packages.index')->with('status', 'Food package created.');
         });
@@ -63,7 +63,7 @@ class FoodPackageController extends Controller
 
             unset($data['image'], $data['items']);
             $package->update($data);
-            $this->syncItems($package, $request->input('items', []));
+            $this->syncItems($package, $request->validated('items', []));
 
             return redirect()->route('admin.packages.index')->with('status', 'Food package updated.');
         });

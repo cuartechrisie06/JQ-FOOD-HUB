@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ForgotPasswordController extends Controller
@@ -17,12 +18,16 @@ class ForgotPasswordController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $request->validate(['email' => ['required', 'email']]);
+        $validated = $request->validate(['email' => ['required', 'email']]);
+        $email = Str::lower(trim($validated['email']));
 
-        $status = Password::sendResetLink(['email' => $request->email]);
+        $status = Password::sendResetLink(['email' => $email]);
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', __($status))
-            : back()->withErrors(['email' => __($status)]);
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->withErrors(['email' => __($status)])->onlyInput('email');
+        }
+
+        // Return a uniform message to prevent account email enumeration.
+        return back()->with('status', 'If an account with that email exists, we have sent a password reset link.');
     }
 }

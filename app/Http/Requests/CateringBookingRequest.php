@@ -27,7 +27,7 @@ class CateringBookingRequest extends FormRequest
         return [
             'slot_date' => ['required', 'date', 'after_or_equal:'.$minDate, 'before_or_equal:'.$maxDate],
             'event_type' => ['required', 'string', 'max:50'],
-            'guest_count' => ['required', 'integer', 'min:1'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:10000'],
             'package_id' => [
                 'required',
                 'integer',
@@ -40,7 +40,7 @@ class CateringBookingRequest extends FormRequest
             ],
             'event_time' => ['required', 'date_format:H:i'],
             'event_location' => ['required', 'string', 'max:255'],
-            'special_requests' => ['nullable', 'string'],
+            'special_requests' => ['nullable', 'string', 'max:2000'],
         ];
     }
 

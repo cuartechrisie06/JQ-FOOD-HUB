@@ -156,7 +156,7 @@
                                        type="password"
                                        class="form-control @error('password') is-invalid @enderror"
                                        name="password"
-                                       placeholder="Minimum 8 characters"
+                                       placeholder="Min. 8 chars"
                                        autocomplete="new-password"
                                        minlength="8"
                                        required>
@@ -175,7 +175,7 @@
                                        type="password"
                                        class="form-control"
                                        name="password_confirmation"
-                                       placeholder="Re-enter password"
+                                       placeholder="Confirm password"
                                        autocomplete="new-password"
                                        minlength="8"
                                        required>

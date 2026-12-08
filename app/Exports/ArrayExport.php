@@ -14,11 +14,30 @@ class ArrayExport implements FromArray, WithHeadings
 
     public function array(): array
     {
-        return $this->rows;
+        return array_map(
+            fn (array $row) => array_map([$this, 'sanitizeCell'], $row),
+            $this->rows
+        );
     }
 
     public function headings(): array
     {
         return $this->headings;
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection in exported CSV cells.
+     */
+    private function sanitizeCell(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '' || is_numeric($value)) {
+            return $value;
+        }
+
+        if (preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

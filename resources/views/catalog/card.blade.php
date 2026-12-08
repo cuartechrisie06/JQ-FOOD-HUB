@@ -25,7 +25,7 @@
         <h3 class="h6 fw-bold mb-1">
             <a href="{{ route('products.show', $product) }}" class="text-decoration-none text-dark hover-red">{{ $product->product_name }}</a>
         </h3>
-        @if($product->description)
+        @if($product->description && strcasecmp(trim($product->description), trim($product->product_name)) !== 0)
             <p class="small text-muted mb-2 line-clamp-2">{{ $product->description }}</p>
         @endif
 

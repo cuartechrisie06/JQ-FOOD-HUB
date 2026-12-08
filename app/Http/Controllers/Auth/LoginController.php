@@ -24,10 +24,18 @@ class LoginController extends Controller
         // Remember where a guest came from (e.g. a product page) so login
         // returns them there instead of the home page.
         $previous = url()->previous();
-        $isAuthPage = (bool) preg_match('#/(login|register|forgot-password|reset-password)#', $previous);
+        $appParts = parse_url(url('/'));
+        $prevParts = parse_url($previous);
+        $sameOrigin = is_array($appParts)
+            && is_array($prevParts)
+            && ($prevParts['scheme'] ?? null) === ($appParts['scheme'] ?? null)
+            && strtolower((string) ($prevParts['host'] ?? '')) === strtolower((string) ($appParts['host'] ?? ''))
+            && ($prevParts['port'] ?? null) === ($appParts['port'] ?? null);
+        $prevPath = $prevParts['path'] ?? '/';
+        $isAuthPage = (bool) preg_match('#^/(login|register|forgot-password|reset-password)(/|$)#', $prevPath);
 
         if (! $request->session()->has('url.intended')
-            && str_starts_with($previous, url('/'))
+            && $sameOrigin
             && rtrim($previous, '/') !== rtrim(url('/'), '/')
             && ! $isAuthPage) {
             $request->session()->put('url.intended', $previous);

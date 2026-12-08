@@ -166,6 +166,7 @@
                                 <div class="small text-danger mt-1">Reason: {{ Str::limit($latestPayment->rejection_reason, 60) }}</div>
                             @endif
                         @endif
+                        @if($order->status !== 'Cancelled')
                         @foreach($order->payments->where('status', 'Pending') as $pendingPayment)
                             <div class="small mt-2 p-2 border rounded bg-light" style="min-width: 210px;">
                                 <div class="fw-semibold">{{ $pendingPayment->payment_type }}: ₱{{ number_format($pendingPayment->amount, 2) }}</div>
@@ -203,6 +204,7 @@
                                 </div>
                             </div>
                         @endforeach
+                        @endif
                     </td>
                     <td>@include('partials.status-badge', ['status' => $order->status])</td>
                     <td>

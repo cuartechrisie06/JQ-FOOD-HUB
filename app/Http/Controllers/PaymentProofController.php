@@ -68,6 +68,7 @@ class PaymentProofController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $order, $payment, $validated) {
+            $lockedOrder = Order::where('order_id', $order->order_id)->lockForUpdate()->firstOrFail();
             $payment = Payment::where('payment_id', $payment->payment_id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($payment->status, ['Pending', 'Rejected'], true)) {
@@ -76,14 +77,23 @@ class PaymentProofController extends Controller
                 ]);
             }
 
-            if (in_array($order->status, ['Cancelled', 'Completed'], true)) {
+            if (in_array($lockedOrder->status, ['Cancelled', 'Completed'], true)) {
                 throw ValidationException::withMessages([
                     'payment' => 'Payments can no longer be submitted for this order.',
                 ]);
             }
 
             $path = $payment->proof_image;
-            if ($request->hasFile('proof_image')) {
+            $referenceNo = $validated['reference_no'] ?? null;
+
+            if ($validated['payment_method'] === 'Cash') {
+                if ($path) {
+                    Storage::disk('local')->delete($path);
+                    Storage::disk('public')->delete($path);
+                }
+                $path = null;
+                $referenceNo = null;
+            } elseif ($request->hasFile('proof_image')) {
                 $newPath = $request->file('proof_image')->store('payment-proofs', 'local');
                 if ($path) {
                     Storage::disk('local')->delete($path);
@@ -94,7 +104,7 @@ class PaymentProofController extends Controller
 
             $payment->update([
                 'payment_method' => $validated['payment_method'],
-                'reference_no' => $validated['reference_no'] ?? null,
+                'reference_no' => $referenceNo,
                 'proof_image' => $path,
                 'status' => 'Pending',
                 'rejection_reason' => null,

@@ -21,6 +21,11 @@
 
 @if($tab !== 'lumpias' && $errors->any() && $role === 'Customer')
     <div class="alert alert-danger" role="alert">Your booking request needs attention. <a class="alert-link" href="#booking">Go to the booking form</a>.</div>
+@elseif($tab === 'lumpias' && $errors->has('cart'))
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> {{ $errors->first('cart') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
 @endif
 
 <nav class="menu-tabs mb-4" aria-label="Menu sections">

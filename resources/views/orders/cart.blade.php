@@ -41,15 +41,17 @@
                         <div class="flex-grow-1" style="min-width: 150px;">
                             <a href="{{ route('products.show', $p) }}" class="fw-bold text-dark text-decoration-none hover-red">{{ $p->product_name }}</a>
                             <div class="small text-muted">₱{{ number_format($p->unit_price, 2) }} / {{ $p->unit }}</div>
-                            @unless($p->is_available)
-                                <span class="badge-status badge-danger mt-1"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Unavailable</span>
-                            @endunless
+                            @if(! $p->is_available || $p->stock_qty <= 0)
+                                <span class="badge-status badge-danger mt-1"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Out of stock</span>
+                            @elseif($item['quantity'] > $p->stock_qty)
+                                <span class="badge-status badge-warning mt-1"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Only {{ $p->stock_qty }} left</span>
+                            @endif
                         </div>
 
                         <form method="POST" action="{{ route('cart.update', $p) }}" data-qty-autosubmit>
                             @csrf @method('PATCH')
                             <label class="visually-hidden" for="qty-{{ $p->product_id }}">Quantity for {{ $p->product_name }}</label>
-                            @include('partials.qty-stepper', ['id' => 'qty-'.$p->product_id, 'value' => $item['quantity']])
+                            @include('partials.qty-stepper', ['id' => 'qty-'.$p->product_id, 'value' => $item['quantity'], 'max' => max(1, (int) $p->stock_qty)])
                             <noscript><button class="btn btn-sm btn-outline-secondary ms-1" type="submit">Update</button></noscript>
                         </form>
 
@@ -88,13 +90,13 @@
                     <span class="fs-4 fw-extrabold text-danger">₱{{ number_format($total, 2) }}</span>
                 </div>
 
-                @if($items->every(fn ($item) => $item['product']->is_available))
+                @if($items->every(fn ($item) => $item['product']->is_available && $item['product']->stock_qty >= $item['quantity']))
                     <a class="btn btn-jq btn-lg w-100 py-3" href="{{ route('checkout.create') }}">
                         Proceed to Checkout <i class="bi bi-arrow-right" aria-hidden="true"></i>
                     </a>
                 @else
                     <div class="alert alert-warning small mb-0">
-                        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Please remove unavailable products before checking out.
+                        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Please update quantities or remove out-of-stock products before checking out.
                     </div>
                 @endif
 

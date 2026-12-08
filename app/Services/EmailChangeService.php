@@ -49,6 +49,15 @@ class EmailChangeService
             ]);
         }
 
+        $existing = EmailChangeOtp::where('user_id', $user->user_id)->first();
+        if ($existing && $existing->resend_available_at->isFuture()) {
+            $seconds = max(1, (int) ceil(now()->diffInSeconds($existing->resend_available_at, false)));
+
+            throw ValidationException::withMessages([
+                'email' => "Please wait {$seconds} second(s) before requesting another email verification code.",
+            ]);
+        }
+
         $otp = $this->generateOtp();
 
         $record = EmailChangeOtp::updateOrCreate(

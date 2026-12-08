@@ -415,6 +415,13 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 
 .form-label { font-weight: 600; font-size: 0.9rem; }
 .form-control, .form-select { border: 1.5px solid #cbd5e1; border-radius: var(--jq-radius-sm); padding: 0.55rem 0.9rem; font-size: 0.95rem; }
+.form-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 2.25rem;
+    background-position: right 0.75rem center;
+}
 .form-control:focus, .form-select:focus { border-color: var(--jq-red); box-shadow: var(--jq-focus); }
 .form-check-input:checked { background-color: var(--jq-red); border-color: var(--jq-red); }
 
@@ -494,6 +501,19 @@ fieldset.card legend { font-size: inherit; }
 
 /* ---- Menu tabs ---- */
 .menu-tabs { position: relative; }
+@media (max-width: 991.98px) {
+    .menu-tabs::after {
+        content: '';
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        bottom: 1px;
+        width: 2rem;
+        pointer-events: none;
+        border-radius: 0 var(--jq-radius-lg) var(--jq-radius-lg) 0;
+        background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
+    }
+}
 .menu-tabs-list {
     display: flex; gap: 0.25rem; margin: 0; padding: 0.3rem;
     list-style: none;
@@ -522,10 +542,10 @@ fieldset.card legend { font-size: inherit; }
 .pkg-items { font-size: 0.92rem; }
 .pkg-items li { display: flex; gap: 0.5rem; padding: 0.2rem 0; }
 .pkg-items li > i { flex: 0 0 auto; margin-top: 0.15rem; }
-.pkg-prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 0.5rem; }
-.pkg-prices > div { background: var(--jq-yellow-light); border-radius: var(--jq-radius-sm); padding: 0.45rem 0.6rem; text-align: center; }
-.pkg-prices dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--jq-text-muted); }
-.pkg-prices dd { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--jq-red); }
+.pkg-prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 0.45rem; }
+.pkg-prices > div { background: var(--jq-yellow-light); border-radius: var(--jq-radius-sm); padding: 0.45rem 0.35rem; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.pkg-prices dt { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--jq-text-muted); white-space: nowrap; }
+.pkg-prices dd { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--jq-red); }
 
 /* ---- Catering calendar ---- */
 .cal-card { overflow: hidden; }

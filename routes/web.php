@@ -81,10 +81,10 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::get('/orders', [CustomerOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/confirmation', [CustomerOrderController::class, 'confirmation'])->name('orders.confirmation');
-    Route::post('/orders/{order}/payments/{payment}/proof', [PaymentProofController::class, 'store'])->name('payments.proof');
+    Route::post('/orders/{order}/payments/{payment}/proof', [PaymentProofController::class, 'store'])->middleware('throttle:10,1')->name('payments.proof');
 
     Route::get('/account', [CustomerAccountController::class, 'edit'])->name('account.edit');
-    Route::put('/account', [CustomerAccountController::class, 'update'])->name('account.update');
+    Route::put('/account', [CustomerAccountController::class, 'update'])->middleware('throttle:10,1')->name('account.update');
     Route::post('/account/email/verify', [CustomerAccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('account.email.verify');
     Route::post('/account/email/resend', [CustomerAccountController::class, 'resendEmailOtp'])->middleware('throttle:5,1')->name('account.email.resend');
     Route::delete('/account/email/cancel', [CustomerAccountController::class, 'cancelEmailChange'])->name('account.email.cancel');
@@ -167,7 +167,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     ]);
     Route::patch('packages/{package}/toggle', [FoodPackageController::class, 'toggle'])->name('packages.toggle');
     Route::get('/security', [AdminSecurityController::class, 'edit'])->name('admin.security.edit');
-    Route::put('/security/password', [AdminSecurityController::class, 'updatePassword'])->name('admin.security.password');
+    Route::put('/security/password', [AdminSecurityController::class, 'updatePassword'])->middleware('throttle:5,1')->name('admin.security.password');
     Route::post('/security/email', [AdminSecurityController::class, 'requestEmailChange'])->middleware('throttle:5,1')->name('admin.security.email.request');
     Route::post('/security/email/verify', [AdminSecurityController::class, 'verifyEmailChange'])->middleware('throttle:10,1')->name('admin.security.email.verify');
     Route::post('/security/email/resend', [AdminSecurityController::class, 'resendEmailOtp'])->middleware('throttle:5,1')->name('admin.security.email.resend');

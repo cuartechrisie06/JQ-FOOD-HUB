@@ -26,7 +26,7 @@
             <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
                 <form method="POST" action="{{ route('account.email.resend') }}">
                     @csrf
-                    <button class="btn btn-sm btn-outline-dark" type="submit" @disabled($resendWaitSeconds > 0)>
+                    <button class="btn btn-sm btn-outline-dark" type="submit" data-cooldown="{{ $resendWaitSeconds }}" data-cooldown-label="Resend Code" @disabled($resendWaitSeconds > 0)>
                         @if($resendWaitSeconds > 0)
                             Resend Code ({{ $resendWaitSeconds }}s)
                         @else

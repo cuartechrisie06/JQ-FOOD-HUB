@@ -3,6 +3,7 @@
 @section('meta_description', Str::limit($product->description ?: 'Freshly prepared '.$product->product_name.' from JQ Food Hub in Tagum City.', 155))
 @section('content')
 @php($role = auth()->check() ? auth()->user()->role->role_name : null)
+@php($inStock = $product->is_available && $product->stock_qty > 0)
 
 <nav aria-label="breadcrumb" class="mb-4">
     <ol class="breadcrumb py-2 px-3 bg-white rounded-3 border small mb-0">
@@ -12,13 +13,20 @@
     </ol>
 </nav>
 
+@if($errors->has('cart'))
+    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> {{ $errors->first('cart') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
 <div class="card p-3 p-md-5 mb-5">
     <div class="row g-4 align-items-center">
         <div class="col-md-5">
             <div class="rounded-4 overflow-hidden border position-relative bg-light">
                 <img class="w-100" style="aspect-ratio:4/3;object-fit:cover" src="{{ $product->image_url }}" data-fallback="{{ asset('images/placeholder-product.svg') }}" alt="{{ $product->product_name }}" width="600" height="450">
                 <div class="position-absolute top-0 end-0 m-3">
-                    @if($product->is_available)
+                    @if($inStock)
                         <span class="badge-status badge-success shadow"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> In Stock</span>
                     @else
                         <span class="badge-status badge-secondary shadow"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Out of Stock</span>
@@ -53,7 +61,7 @@
                     </div>
                 </div>
 
-                @if(! $product->is_available)
+                @if(! $inStock)
                     <button class="btn btn-secondary btn-lg" type="button" disabled>
                         <i class="bi bi-slash-circle me-1" aria-hidden="true"></i> Currently Unavailable
                     </button>
@@ -62,7 +70,7 @@
                         @csrf
                         <div>
                             <label class="form-label small fw-bold" for="quantity">Quantity</label>
-                            <div>@include('partials.qty-stepper', ['id' => 'quantity', 'value' => 1, 'large' => true])</div>
+                            <div>@include('partials.qty-stepper', ['id' => 'quantity', 'value' => 1, 'max' => max(1, (int) $product->stock_qty), 'large' => true])</div>
                         </div>
                         <button class="btn btn-jq btn-lg px-4 flex-grow-1" type="submit">
                             <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart

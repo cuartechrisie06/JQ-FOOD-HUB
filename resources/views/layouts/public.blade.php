@@ -75,14 +75,16 @@
             </ul>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
-                @php($cartCount = is_array(session('cart')) ? array_sum(session('cart')) : 0)
-                <a class="btn btn-light position-relative border px-3 py-2 d-inline-flex align-items-center gap-2 {{ request()->routeIs('cart.*', 'checkout.*') ? 'border-danger text-danger' : 'text-dark' }}" href="{{ auth()->check() ? route('cart.index') : route('login') }}" aria-label="Shopping cart{{ $cartCount > 0 ? ', '.$cartCount.' items' : '' }}">
-                    <i class="bi bi-cart3 fs-5" aria-hidden="true"></i>
-                    <span class="d-lg-none fw-semibold">Cart</span>
-                    @if($cartCount > 0)
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" aria-hidden="true">{{ $cartCount }}</span>
-                    @endif
-                </a>
+                @unless($isStaff)
+                    @php($cartCount = is_array(session('cart')) ? array_sum(session('cart')) : 0)
+                    <a class="btn btn-light position-relative border px-3 py-2 d-inline-flex align-items-center gap-2 {{ request()->routeIs('cart.*', 'checkout.*') ? 'border-danger text-danger' : 'text-dark' }}" href="{{ auth()->check() ? route('cart.index') : route('login') }}" aria-label="Shopping cart{{ $cartCount > 0 ? ', '.$cartCount.' items' : '' }}">
+                        <i class="bi bi-cart3 fs-5" aria-hidden="true"></i>
+                        <span class="d-lg-none fw-semibold">Cart</span>
+                        @if($cartCount > 0)
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" aria-hidden="true">{{ $cartCount }}</span>
+                        @endif
+                    </a>
+                @endunless
 
                 @auth
                     @if($isCustomer)

@@ -172,7 +172,7 @@
                                 </a>
                             @endif
 
-                            @if($payment->status === 'Pending')
+                            @if($payment->status === 'Pending' && $order->status !== 'Cancelled')
                                 <form method="POST" action="{{ route('admin.payments.verify', $payment) }}">
                                     @csrf @method('PATCH')
                                     <button class="btn btn-sm btn-jq" type="submit" @disabled($payment->payment_method !== 'Cash' && ! $payment->proof_image)>Verify</button>

@@ -13,7 +13,7 @@
 <td><span class="badge-status {{ $package->is_available ? 'badge-success' : 'badge-secondary' }}">{{ $package->is_available ? 'Active' : 'Deactivated' }}</span></td>
 <td class="text-end">
 <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.packages.edit', $package) }}">Edit</a>
-<form class="d-inline" method="POST" action="{{ route('admin.packages.toggle', $package) }}">@csrf @method('PATCH')<button class="btn btn-sm {{ $package->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $package->is_available ? 'Deactivate' : 'Activate' }}</button></form>
+<form class="d-inline" method="POST" action="{{ route('packages.toggle', $package) }}">@csrf @method('PATCH')<button class="btn btn-sm {{ $package->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $package->is_available ? 'Deactivate' : 'Activate' }}</button></form>
 </td></tr>
 @empty
 <tr><td colspan="6" class="text-center text-muted py-4">No food packages have been created yet.</td></tr>

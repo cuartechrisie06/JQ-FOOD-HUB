@@ -21,7 +21,7 @@
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
             <div>
                 <h3 class="h5 fw-bold mb-0">{{ $shortName }}</h3>
-                @if($package->event_type)
+                @if($package->event_type && strcasecmp(trim($package->event_type), 'Any') !== 0)
                     <div class="small text-muted mt-1"><i class="bi bi-stars text-warning me-1" aria-hidden="true"></i>{{ $package->event_type }}</div>
                 @endif
             </div>

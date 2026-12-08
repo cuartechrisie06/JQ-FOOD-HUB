@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -35,11 +36,22 @@ class RegisterController extends Controller
     public function store(RegisterRequest $request): RedirectResponse
     {
         $email = strtolower(trim($request->validated('email')));
+        $existingPending = RegistrationOtp::where('email', $email)->first();
+        if ($existingPending && $existingPending->resend_available_at->isFuture()) {
+            $seconds = max(1, (int) ceil(now()->diffInSeconds($existingPending->resend_available_at, false)));
+
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->withErrors(['email' => "A verification code was just sent. Please wait {$seconds} second(s) before trying again."]);
+        }
+
         $address = trim((string) $request->validated('address'));
         $customerType = $request->validated('customer_type');
         $otp = $this->generateOtp();
+        $sessionToken = Str::random(40);
 
         $payload = [
+            'session_token' => $sessionToken,
             'full_name' => $request->validated('full_name'),
             'email' => $email,
             'phone' => $request->validated('phone'),
@@ -76,6 +88,7 @@ class RegisterController extends Controller
         }
 
         $request->session()->put('pending_registration_email', $email);
+        $request->session()->put('pending_registration_token', $sessionToken);
 
         return redirect()->route('register.verify.form')
             ->with('status', 'We sent a 6-digit verification code to your email. Enter it below to finish creating your account.');
@@ -91,7 +104,7 @@ class RegisterController extends Controller
 
         $record = RegistrationOtp::where('email', $email)->first();
         if (! $record) {
-            $request->session()->forget('pending_registration_email');
+            $request->session()->forget(['pending_registration_email', 'pending_registration_token']);
 
             return redirect()->route('register')
                 ->withErrors(['email' => 'Your verification session has expired. Please register again.']);
@@ -118,16 +131,22 @@ class RegisterController extends Controller
         ]);
 
         $email = $request->session()->get('pending_registration_email');
+        $sessionToken = (string) $request->session()->get('pending_registration_token', '');
         if (! $email) {
             return redirect()->route('register')
                 ->withErrors(['email' => 'Your verification session has expired. Please register again.']);
         }
 
-        $result = DB::transaction(function () use ($email, $validated) {
+        $result = DB::transaction(function () use ($email, $sessionToken, $validated) {
             $record = RegistrationOtp::where('email', $email)->lockForUpdate()->first();
 
             if (! $record) {
                 return ['error' => 'No pending verification found. Please register again.'];
+            }
+
+            $storedToken = (string) ($record->payload['session_token'] ?? '');
+            if ($storedToken !== '' && ($sessionToken === '' || ! hash_equals($storedToken, $sessionToken))) {
+                return ['error' => 'This verification session is no longer valid. Please register again.'];
             }
 
             if ($record->expires_at->isPast()) {
@@ -182,7 +201,7 @@ class RegisterController extends Controller
 
         $user = $result['user'];
 
-        $request->session()->forget('pending_registration_email');
+        $request->session()->forget(['pending_registration_email', 'pending_registration_token']);
         Auth::login($user);
         $request->session()->regenerate();
 
@@ -200,7 +219,7 @@ class RegisterController extends Controller
 
         $record = RegistrationOtp::where('email', $email)->first();
         if (! $record) {
-            $request->session()->forget('pending_registration_email');
+            $request->session()->forget(['pending_registration_email', 'pending_registration_token']);
 
             return redirect()->route('register')
                 ->withErrors(['email' => 'Your verification session has expired. Please register again.']);

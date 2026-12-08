@@ -26,6 +26,7 @@ class AdminReportingController extends Controller
         $chartStart = $today->copy()->subDays(6);
         $salesByDate = Payment::query()
             ->where('status', 'Verified')
+            ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
             ->whereBetween('verified_at', [$chartStart->copy()->startOfDay(), $today->copy()->endOfDay()])
             ->selectRaw('DATE(verified_at) as sales_date, SUM(amount) as total')
             ->groupBy('sales_date')
@@ -41,7 +42,9 @@ class AdminReportingController extends Controller
 
         return view('admin.dashboard', [
             'newOrders' => Order::where('status', 'Pending')->count(),
-            'pendingPayments' => Payment::where('status', 'Pending')->count(),
+            'pendingPayments' => Payment::where('status', 'Pending')
+                ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
+                ->count(),
             'pendingCateringBookings' => CateringBooking::where('status', 'Pending')->whereNull('order_id')->count(),
             'pendingReviews' => Review::where('status', 'Pending')->count(),
             'deliveriesToday' => Order::where('fulfillment_method', 'Delivery')
@@ -49,6 +52,7 @@ class AdminReportingController extends Controller
                 ->whereHas('calendar', fn ($query) => $query->whereDate('slot_date', $today))
                 ->count(),
             'salesThisMonth' => Payment::where('status', 'Verified')
+                ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
                 ->whereBetween('verified_at', [now()->startOfMonth(), now()->endOfMonth()])
                 ->sum('amount'),
             'chartLabels' => $chartLabels,
@@ -65,12 +69,14 @@ class AdminReportingController extends Controller
                 ->limit(6)
                 ->get(),
             'upcomingEvents' => Order::with(['user', 'calendar', 'booking.foodPackage'])
-                ->whereIn('order_type', ['Catering', 'Bulk', 'Packed Lunch'])
-                ->whereNotIn('status', ['Cancelled', 'Completed'])
-                ->whereHas('calendar', fn ($query) => $query
-                    ->whereDate('slot_date', '>=', $today->toDateString())
-                    ->whereDate('slot_date', '<=', $today->copy()->addDays(7)->toDateString()))
-                ->orderBy('calendar_id')
+                ->join('availability_calendar', 'availability_calendar.calendar_id', '=', 'orders.calendar_id')
+                ->select('orders.*')
+                ->whereIn('orders.order_type', ['Catering', 'Bulk', 'Packed Lunch'])
+                ->whereNotIn('orders.status', ['Cancelled', 'Completed'])
+                ->whereDate('availability_calendar.slot_date', '>=', $today->toDateString())
+                ->whereDate('availability_calendar.slot_date', '<=', $today->copy()->addDays(7)->toDateString())
+                ->orderBy('availability_calendar.slot_date')
+                ->orderBy('orders.fulfillment_time')
                 ->limit(6)
                 ->get(),
         ]);
@@ -250,6 +256,7 @@ class AdminReportingController extends Controller
             ->get();
 
         $salesByDate = Payment::where('status', 'Verified')
+            ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
             ->whereBetween('verified_at', [$from, $to])
             ->selectRaw('DATE(verified_at) as sales_date, SUM(amount) as total')
             ->groupBy('sales_date')
@@ -271,6 +278,7 @@ class AdminReportingController extends Controller
         $salesByOrderType = Payment::query()
             ->join('orders', 'orders.order_id', '=', 'payments.order_id')
             ->where('payments.status', 'Verified')
+            ->where('orders.status', '!=', 'Cancelled')
             ->whereBetween('payments.verified_at', [$from, $to])
             ->selectRaw('orders.order_type, SUM(payments.amount) as total, COUNT(DISTINCT orders.order_id) as order_count')
             ->groupBy('orders.order_type')
@@ -279,6 +287,7 @@ class AdminReportingController extends Controller
 
         $salesByPaymentMethod = Payment::query()
             ->where('status', 'Verified')
+            ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
             ->whereBetween('verified_at', [$from, $to])
             ->selectRaw('payment_method, SUM(amount) as total, COUNT(*) as payment_count')
             ->groupBy('payment_method')
@@ -290,6 +299,7 @@ class AdminReportingController extends Controller
             'to' => $to,
             'ordersCount' => (clone $orders)->count(),
             'totalSales' => Payment::where('status', 'Verified')
+                ->whereHas('order', fn ($query) => $query->where('status', '!=', 'Cancelled'))
                 ->whereBetween('verified_at', [$from, $to])
                 ->sum('amount'),
             'statusCounts' => $statusCounts,

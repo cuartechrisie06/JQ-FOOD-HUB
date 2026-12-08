@@ -609,11 +609,37 @@ function initRegisterForm() {
     }
 }
 
+function initCooldownButtons() {
+    document.querySelectorAll('[data-cooldown]').forEach((button) => {
+        let remaining = parseInt(button.dataset.cooldown || '0', 10);
+        if (remaining <= 0) return;
+
+        const baseLabel = button.dataset.cooldownLabel || 'Resend Code';
+        const render = () => {
+            if (remaining > 0) {
+                button.disabled = true;
+                button.textContent = `${baseLabel} (${remaining}s)`;
+            } else {
+                button.disabled = false;
+                button.textContent = baseLabel;
+            }
+        };
+
+        render();
+        const timer = setInterval(() => {
+            remaining -= 1;
+            render();
+            if (remaining <= 0) clearInterval(timer);
+        }, 1000);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initConfirmAndOnce();
     initQuantitySteppers();
     initMisc();
     initPasswordToggles();
+    initCooldownButtons();
     initCheckout();
     initRegisterForm();
     initPackageRange();

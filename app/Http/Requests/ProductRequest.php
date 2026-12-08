@@ -26,11 +26,11 @@ class ProductRequest extends FormRequest
                     ->where(fn ($query) => $query->where('category_id', $this->input('category_id')))
                     ->ignore($productId, 'product_id'),
             ],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'unit' => ['required', 'string', 'max:20'],
-            'unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-            'stock_qty' => ['required', 'integer', 'min:0'],
-            'lead_time_days' => ['required', 'integer', 'min:0'],
+            'unit_price' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+            'stock_qty' => ['required', 'integer', 'min:0', 'max:100000'],
+            'lead_time_days' => ['required', 'integer', 'min:0', 'max:365'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_available' => ['sometimes', 'boolean'],
         ];

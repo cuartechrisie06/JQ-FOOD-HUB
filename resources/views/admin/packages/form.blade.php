@@ -37,8 +37,9 @@
 document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('package-items');
     const template = document.getElementById('package-item-template');
+    let nextIndex = container.querySelectorAll('.package-item').length;
     document.getElementById('add-item').addEventListener('click', function () {
-        const index = container.querySelectorAll('.package-item').length;
+        const index = nextIndex++;
         container.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
     });
     container.addEventListener('click', function (event) {

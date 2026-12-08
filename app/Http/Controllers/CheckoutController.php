@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +70,7 @@ class CheckoutController extends Controller
     {
         $submittedToken = $request->input('checkout_token');
         $sessionToken = $request->session()->get('checkout_token');
-        if ($sessionToken !== null && $submittedToken !== null && ! hash_equals((string) $sessionToken, (string) $submittedToken)) {
+        if ($sessionToken !== null && ($submittedToken === null || ! hash_equals((string) $sessionToken, (string) $submittedToken))) {
             return redirect()->route('orders.index')
                 ->with('status', 'This checkout form was already submitted. Please check your orders below.');
         }
@@ -79,7 +80,19 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->withErrors(['cart' => 'Your cart is empty.']);
         }
 
-        $order = DB::transaction(function () use ($request, $cart) {
+        $lock = Cache::lock('checkout:user:'.$request->user()->user_id, 15);
+        if (! $lock->get()) {
+            return redirect()->route('orders.index')
+                ->with('status', 'Your order is already being processed. Please check your orders below.');
+        }
+
+        try {
+            if ($sessionToken !== null && ! Cache::add('checkout:token:'.sha1((string) $sessionToken), 1, 300)) {
+                return redirect()->route('orders.index')
+                    ->with('status', 'This checkout form was already submitted. Please check your orders below.');
+            }
+
+            $order = DB::transaction(function () use ($request, $cart) {
             $user = User::where('user_id', $request->user()->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -226,12 +239,20 @@ class CheckoutController extends Controller
                 'verified_at' => null,
             ]);
 
-            return $order;
-        });
+                return $order;
+            });
 
-        $request->session()->forget(['cart', 'checkout_token']);
+            $request->session()->forget(['cart', 'checkout_token']);
 
-        return redirect()->route('orders.confirmation', $order);
+            return redirect()->route('orders.confirmation', $order);
+        } catch (ValidationException $exception) {
+            if ($sessionToken !== null) {
+                Cache::forget('checkout:token:'.sha1((string) $sessionToken));
+            }
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

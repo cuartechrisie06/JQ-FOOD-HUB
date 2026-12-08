@@ -758,6 +758,78 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertSame('new-admin@example.com', $this->admin->fresh()->email);
     }
 
+    public function test_admin_products_and_packages_index_render_without_route_errors(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.products.index'))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.packages.index'))->assertOk();
+    }
+
+    public function test_login_ignores_external_prefix_spoofed_referer(): void
+    {
+        $this->withHeader('Referer', url('/').'.evil.example/phish')
+            ->get(route('login'))
+            ->assertOk();
+
+        $this->assertNull(session('url.intended'));
+    }
+
+    public function test_cancelled_orders_cannot_verify_payments_and_are_excluded_from_reports(): void
+    {
+        $calendar = AvailabilityCalendar::getOrCreateForDate(today()->addDays(2)->toDateString());
+        $order = Order::create([
+            'user_id' => $this->customer->user_id,
+            'calendar_id' => $calendar->calendar_id,
+            'order_type' => 'Bulk',
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_time' => '12:00:00',
+            'delivery_address' => null,
+            'total_amount' => 1000,
+            'downpayment_amount' => 500,
+            'status' => 'Cancelled',
+            'notes' => null,
+            'created_at' => now(),
+        ]);
+
+        $pendingPayment = $order->payments()->create([
+            'verified_by' => null,
+            'payment_method' => 'Cash',
+            'payment_type' => 'Down Payment',
+            'amount' => 500,
+            'status' => 'Pending',
+            'submitted_at' => now(),
+            'verified_at' => null,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.payments.verify', $pendingPayment))
+            ->assertSessionHas('error');
+        $this->assertSame('Pending', $pendingPayment->fresh()->status);
+
+        // Even if a payment was verified prior to cancellation, reports must exclude cancelled orders
+        $pendingPayment->update(['status' => 'Verified', 'verified_at' => now()]);
+        $this->actingAs($this->admin)
+            ->get(route('admin.reports.index', [
+                'from' => today()->toDateString(),
+                'to' => today()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertViewHas('totalSales', fn ($total) => (float) $total === 0.0);
+    }
+
+    public function test_csv_export_neutralizes_formula_injection(): void
+    {
+        $export = new \App\Exports\ArrayExport(
+            ['Name', 'Amount'],
+            [['=HYPERLINK("http://evil.test")', '100.00'], ['+SUM(A1:A2)', '-50']]
+        );
+
+        $rows = $export->array();
+        $this->assertSame("'=HYPERLINK(\"http://evil.test\")", $rows[0][0]);
+        $this->assertSame('100.00', $rows[0][1]);
+        $this->assertSame("'+SUM(A1:A2)", $rows[1][0]);
+        $this->assertSame('-50', $rows[1][1]);
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([

@@ -8,11 +8,11 @@
 
 <div class="card mb-4"><div class="card-body">
 <h2 class="h5">CSV Import</h2>
-<form method="POST" action="{{ route('admin.products.import') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end" data-once>
+<form method="POST" action="{{ route('products.import') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end" data-once>
 @csrf
 <div class="flex-grow-1"><label class="form-label" for="csv_file">CSV File</label><input id="csv_file" class="form-control" type="file" name="csv_file" accept=".csv,text/csv" required></div>
 <button class="btn btn-jq">Import</button>
-<a class="btn btn-outline-dark" href="{{ route('admin.products.import.template') }}">Download Template</a>
+<a class="btn btn-outline-dark" href="{{ route('products.import.template') }}">Download Template</a>
 </form>
 @if(session('import_report'))
 <hr>
@@ -34,7 +34,7 @@
 <td><span class="badge-status {{ $product->is_available ? 'badge-success' : 'badge-secondary' }}">{{ $product->is_available ? 'Active' : 'Deactivated' }}</span></td>
 <td class="text-end">
 <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.products.edit', $product) }}">Edit</a>
-<form class="d-inline" method="POST" action="{{ route('admin.products.toggle', $product) }}">
+<form class="d-inline" method="POST" action="{{ route('products.toggle', $product) }}">
 @csrf @method('PATCH')<button class="btn btn-sm {{ $product->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $product->is_available ? 'Deactivate' : 'Activate' }}</button>
 </form>
 </td>

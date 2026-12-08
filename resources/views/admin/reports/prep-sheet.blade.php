@@ -3,7 +3,7 @@
 @section('content')
 <style>
     @media print {
-        .sidebar, .topbar, .no-print { display: none !important; }
+        .admin-sidebar, .admin-topbar, .no-print { display: none !important; }
         .admin-main { width: 100% !important; }
         .admin-main > .p-4 { padding: 0 !important; }
     }

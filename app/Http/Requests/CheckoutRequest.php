@@ -31,7 +31,7 @@ class CheckoutRequest extends FormRequest
                 'max:255',
             ],
             'payment_method' => ['required', Rule::in(['Cash', 'E-Wallet', 'Bank Transfer'])],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

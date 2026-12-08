@@ -18,6 +18,13 @@ class CartController extends Controller
             ->orderBy('product_name')
             ->get();
 
+        // Prune any orphaned product IDs deleted from the catalog.
+        $validIds = $products->pluck('product_id')->all();
+        if (count($validIds) !== count($cart)) {
+            $cart = array_intersect_key($cart, array_flip($validIds));
+            $request->session()->put('cart', $cart);
+        }
+
         $items = $products->map(function (Product $product) use ($cart) {
             $quantity = (int) $cart[$product->product_id];
 

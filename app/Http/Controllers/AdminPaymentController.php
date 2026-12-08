@@ -47,11 +47,18 @@ class AdminPaymentController extends Controller
                     ]);
                 }
 
+                $paymentType = 'Balance';
+                if ($verifiedPaid <= 0) {
+                    $paymentType = ((float) $lockedOrder->downpayment_amount > 0 && $amount < $remaining)
+                        ? 'Down Payment'
+                        : 'Full Payment';
+                }
+
                 return Payment::create([
                     'order_id' => $lockedOrder->order_id,
                     'verified_by' => auth()->id(),
                     'payment_method' => $validated['payment_method'],
-                    'payment_type' => $verifiedPaid > 0 ? 'Balance' : 'Full Payment',
+                    'payment_type' => $paymentType,
                     'amount' => $amount,
                     'reference_no' => isset($validated['reference_no']) && trim($validated['reference_no']) !== ''
                         ? trim($validated['reference_no'])
@@ -106,6 +113,13 @@ class AdminPaymentController extends Controller
     {
         DB::transaction(function () use ($payment, $result, $rejectionReason) {
             $locked = Payment::where('payment_id', $payment->payment_id)->lockForUpdate()->firstOrFail();
+            $lockedOrder = Order::where('order_id', $locked->order_id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedOrder->status === 'Cancelled') {
+                throw ValidationException::withMessages([
+                    'payment' => 'Payments cannot be reviewed for a cancelled order.',
+                ]);
+            }
 
             if ($locked->status !== 'Pending') {
                 throw ValidationException::withMessages([
@@ -119,6 +133,15 @@ class AdminPaymentController extends Controller
                 throw ValidationException::withMessages([
                     'payment' => 'The customer has not uploaded proof of payment yet.',
                 ]);
+            }
+
+            if ($result === 'Verified') {
+                $verifiedPaid = (float) $lockedOrder->payments()->where('status', 'Verified')->sum('amount');
+                if (round($verifiedPaid + (float) $locked->amount, 2) > round((float) $lockedOrder->total_amount, 2)) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'Verifying this payment would exceed the order total.',
+                    ]);
+                }
             }
 
             $locked->update([

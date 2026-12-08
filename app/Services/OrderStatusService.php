@@ -31,12 +31,7 @@ class OrderStatusService
                 ]);
             }
 
-            if ($targetStatus === 'Confirmed'
-                && in_array($lockedOrder->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true)
-                && ! $lockedOrder->payments()
-                    ->where('payment_type', 'Down Payment')
-                    ->where('status', 'Verified')
-                    ->exists()) {
+            if ($targetStatus === 'Confirmed' && ! $this->hasVerifiedDownpayment($lockedOrder)) {
                 throw ValidationException::withMessages([
                     'status' => 'A verified down payment is required before confirming this order.',
                 ]);
@@ -49,6 +44,10 @@ class OrderStatusService
             }
 
             $lockedOrder->update(['status' => $targetStatus]);
+
+            if ($targetStatus === 'Cancelled') {
+                $lockedOrder->booking()->update(['status' => 'Cancelled']);
+            }
         });
 
         $order->refresh();
@@ -62,11 +61,7 @@ class OrderStatusService
         if ($order->status === 'Pending') {
             $transitions = ['Confirmed', 'Cancelled'];
 
-            if (in_array($order->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true)
-                && ! $order->payments()
-                    ->where('payment_type', 'Down Payment')
-                    ->where('status', 'Verified')
-                    ->exists()) {
+            if (! $this->hasVerifiedDownpayment($order)) {
                 return ['Cancelled'];
             }
 
@@ -89,6 +84,22 @@ class OrderStatusService
         }
 
         return [];
+    }
+
+    private function hasVerifiedDownpayment(Order $order): bool
+    {
+        if (! in_array($order->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true)) {
+            return true;
+        }
+
+        if ($order->payments()->where('payment_type', 'Down Payment')->where('status', 'Verified')->exists()) {
+            return true;
+        }
+
+        $required = round((float) $order->downpayment_amount, 2);
+        $verified = round((float) $order->payments()->where('status', 'Verified')->sum('amount'), 2);
+
+        return $required > 0 ? $verified >= $required : $verified > 0;
     }
 
     private function isAllowedTransition(Order $order, string $targetStatus): bool

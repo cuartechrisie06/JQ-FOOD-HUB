@@ -40,7 +40,11 @@
                             @else
                                 <span class="badge bg-dark text-white fw-bold px-3 py-1">Fresh pick</span>
                             @endif
-                            <span class="small fw-bold" style="color:#0b6b4d"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Available now</span>
+                            @if($spotlight->stock_qty > 0)
+                                <span class="small fw-bold" style="color:#0b6b4d"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Available now</span>
+                            @else
+                                <span class="small fw-bold text-muted"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Sold out</span>
+                            @endif
                         </div>
                         <h2 class="h5 fw-bold mb-1">
                             <a href="{{ route('products.show', $spotlight) }}" class="text-dark text-decoration-none stretched-link">{{ $spotlight->product_name }}</a>
@@ -123,9 +127,11 @@
                         <a href="{{ route('menu.index', ['tab' => 'packages']) }}" class="btn btn-jq-gold px-4">
                             <i class="bi bi-boxes" aria-hidden="true"></i> Explore Packages
                         </a>
-                        <a href="{{ auth()->check() && auth()->user()->role->role_name === 'Customer' ? route('menu.index', ['tab' => 'packages']) : route('login') }}" class="btn btn-outline-light px-4 fw-bold">
-                            <i class="bi bi-calendar-check" aria-hidden="true"></i> {{ auth()->check() ? 'Book a Date' : 'Log in to Book a Date' }}
-                        </a>
+                        @if(! auth()->check() || auth()->user()->role->role_name === 'Customer')
+                            <a href="{{ auth()->check() ? route('menu.index', ['tab' => 'packages']) : route('login') }}" class="btn btn-outline-light px-4 fw-bold">
+                                <i class="bi bi-calendar-check" aria-hidden="true"></i> {{ auth()->check() ? 'Book a Date' : 'Log in to Book a Date' }}
+                            </a>
+                        @endif
                     </div>
                 </div>
                 <div class="col-lg-4 text-center mt-4 mt-lg-0 d-none d-lg-block">
