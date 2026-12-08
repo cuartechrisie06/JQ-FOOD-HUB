@@ -13,8 +13,11 @@ class AvailabilityCalendarRequest extends FormRequest
 
     public function rules(): array
     {
+        $minDate = today()->subYear()->toDateString();
+        $maxDate = today()->addYears(2)->toDateString();
+
         return [
-            'slot_date' => ['required', 'date'],
+            'slot_date' => ['required', 'date', 'after_or_equal:'.$minDate, 'before_or_equal:'.$maxDate],
             'max_bookings' => ['required', 'integer', 'min:1', 'max:1000'],
             'is_blocked' => ['sometimes', 'boolean'],
             'remarks' => ['nullable', 'string', 'max:150'],

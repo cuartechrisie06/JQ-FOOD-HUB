@@ -61,7 +61,7 @@
                 <input type="hidden" name="package_id" value="{{ $pkg->package_id }}">
                 <div class="col-md-6">
                     <label class="form-label" for="slot_date">Event date</label>
-                    <input class="form-control" type="date" id="slot_date" name="slot_date" min="{{ $earliestDate }}" value="{{ old('slot_date') }}" required>
+                    <input class="form-control" type="date" id="slot_date" name="slot_date" min="{{ $earliestDate }}" max="{{ today()->addDays((int) config('jqfood.max_catering_advance_days', 365))->toDateString() }}" value="{{ old('slot_date') }}" required>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="event_time">Event time</label>

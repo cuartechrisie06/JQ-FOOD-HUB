@@ -14,9 +14,12 @@ class CheckoutRequest extends FormRequest
 
     public function rules(): array
     {
+        $maxAdvanceDays = (int) config('jqfood.max_order_advance_days', 90);
+        $maxDate = today()->addDays($maxAdvanceDays)->toDateString();
+
         return [
             'fulfillment_method' => ['required', Rule::in(['Pickup', 'Delivery'])],
-            'fulfillment_date' => ['required', 'date', 'after_or_equal:today'],
+            'fulfillment_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.$maxDate],
             'fulfillment_time' => ['required', 'date_format:H:i'],
             'delivery_address' => [
                 Rule::requiredIf(

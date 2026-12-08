@@ -79,7 +79,12 @@
                     <a class="nav-item-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
                         <span class="link-inner"><i class="bi bi-people" aria-hidden="true"></i> Staff &amp; Users</span>
                     </a>
+                @else
+                    <div class="nav-header">Account</div>
                 @endif
+                <a class="nav-item-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.edit') }}">
+                    <span class="link-inner"><i class="bi bi-shield-lock" aria-hidden="true"></i> Account Security</span>
+                </a>
 
                 <hr class="border-secondary my-3 border-opacity-25">
 

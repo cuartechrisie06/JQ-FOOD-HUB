@@ -77,8 +77,9 @@ class CateringBookingTest extends TestCase
     public function test_default_capacity_and_pending_bookings_do_not_count_toward_full_status(): void
     {
         $date = today()->addDays(4)->toDateString();
+        $secondCustomer = $this->createSecondCustomer('second-pending@example.com');
         $first = $this->createBooking($date);
-        $this->createBooking($date);
+        $this->createBooking($date, $secondCustomer);
 
         $this->assertSame(2, config('jqfood.default_max_bookings'));
         $this->assertSame(0, $first->calendar->confirmedBookingCount());
@@ -164,8 +165,9 @@ class CateringBookingTest extends TestCase
             'is_blocked' => false,
             'remarks' => null,
         ]);
+        $secondCustomer = $this->createSecondCustomer('second-capacity@example.com');
         $first = $this->createBooking($date);
-        $second = $this->createBooking($date);
+        $second = $this->createBooking($date, $secondCustomer);
 
         $this->actingAs($this->admin)
             ->patch("/admin/catering-bookings/{$first->booking_id}/confirm")
@@ -308,13 +310,29 @@ class CateringBookingTest extends TestCase
     }
 
 
-    private function createBooking(string $date): CateringBooking
+    private function createBooking(string $date, ?User $customer = null): CateringBooking
     {
-        $this->actingAs($this->customer)
+        $this->actingAs($customer ?? $this->customer)
             ->post('/catering/bookings', $this->bookingData($date))
             ->assertRedirect(route('orders.index'));
 
         return CateringBooking::latest('booking_id')->firstOrFail();
+    }
+
+    private function createSecondCustomer(string $email): User
+    {
+        return User::create([
+            'role_id' => $this->customer->role_id,
+            'full_name' => 'Second Customer',
+            'email' => $email,
+            'phone' => '09170000099',
+            'password_hash' => Hash::make('password123'),
+            'address' => null,
+            'customer_type' => 'Individual',
+            'business_name' => null,
+            'status' => 'Active',
+            'created_at' => now(),
+        ]);
     }
 
     private function bookingData(string $date, array $overrides = []): array

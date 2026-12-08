@@ -9,10 +9,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class LoginController extends Controller
 {
+    private const MAX_LOGIN_ATTEMPTS = 5;
+
+    private const LOCKOUT_SECONDS = 60;
+
     public function create(Request $request): View
     {
         // Remember where a guest came from (e.g. a product page) so login
@@ -33,12 +39,27 @@ class LoginController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
         $credentials = $request->validated();
-        $user = User::where('email', $credentials['email'])->first();
+        $email = Str::lower(trim($credentials['email']));
+        $throttleKey = 'login:'.sha1($email.'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors(['email' => "Too many login attempts. Please try again in {$seconds} seconds."])
+                ->onlyInput('email');
+        }
+
+        $user = User::where('email', $email)->first();
 
         if (! $user || $user->status !== 'Active' || ! Hash::check($credentials['password'], $user->password_hash)) {
+            RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
+
             return back()->withErrors(['email' => 'The provided credentials are invalid or the account is inactive.'])
                 ->onlyInput('email');
         }
+
+        RateLimiter::clear($throttleKey);
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();

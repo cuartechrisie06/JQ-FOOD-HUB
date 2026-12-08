@@ -34,8 +34,8 @@ class ExampleTest extends TestCase
             Role::orderBy('role_id')->pluck('role_name')->all()
         );
 
-        $email = env('OWNER_EMAIL', env('JQ_OWNER_EMAIL', 'owner@jqfoodhub.local'));
-        $password = env('OWNER_PASSWORD', env('JQ_OWNER_PASSWORD', 'password'));
+        $email = config('jqfood.owner_email');
+        $password = config('jqfood.owner_password');
 
         $owner = User::where('email', $email)->first();
 

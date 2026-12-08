@@ -12,6 +12,7 @@ use App\Models\Review;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -218,6 +219,13 @@ class AdminReportingController extends Controller
         ]);
         $from = Carbon::parse($validated['from'] ?? now()->startOfMonth()->toDateString())->startOfDay();
         $to = Carbon::parse($validated['to'] ?? today()->toDateString())->endOfDay();
+        $maxReportDays = (int) config('jqfood.max_report_range_days', 366);
+
+        if ($from->diffInDays($to) > $maxReportDays) {
+            throw ValidationException::withMessages([
+                'to' => "Report date range cannot exceed {$maxReportDays} days.",
+            ]);
+        }
 
         $orders = Order::whereHas('calendar', fn ($query) => $query
             ->whereDate('slot_date', '>=', $from->toDateString())

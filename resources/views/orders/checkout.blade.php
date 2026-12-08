@@ -57,7 +57,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label" for="fulfillment_date">Fulfillment Date</label>
-                        <input class="form-control" type="date" name="fulfillment_date" id="fulfillment_date" min="{{ $minimumDate }}" value="{{ old('fulfillment_date') }}" required aria-describedby="date-help">
+                        <input class="form-control" type="date" name="fulfillment_date" id="fulfillment_date" min="{{ $minimumDate }}" max="{{ $maximumDate }}" value="{{ old('fulfillment_date') }}" required aria-describedby="date-help">
                         <div class="form-text" id="date-help"><i class="bi bi-info-circle" aria-hidden="true"></i> Earliest available: <strong>{{ $earliest->format('D, M j, Y') }}</strong></div>
                     </div>
 

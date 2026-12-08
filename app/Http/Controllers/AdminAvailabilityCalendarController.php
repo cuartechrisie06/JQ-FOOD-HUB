@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminAvailabilityCalendarController extends Controller
@@ -31,8 +32,24 @@ class AdminAvailabilityCalendarController extends Controller
             'start' => ['required', 'date'],
             'end' => ['required', 'date', 'after:start'],
         ]);
-        $start = Carbon::parse($validated['start'])->toDateString();
-        $end = Carbon::parse($validated['end'])->toDateString();
+        $startDate = Carbon::parse($validated['start'])->startOfDay();
+        $endDate = Carbon::parse($validated['end'])->startOfDay();
+        $maxRangeDays = (int) config('jqfood.max_admin_calendar_range_days', 93);
+
+        if ($startDate->diffInDays($endDate) > $maxRangeDays) {
+            throw ValidationException::withMessages([
+                'end' => "Calendar range cannot exceed {$maxRangeDays} days.",
+            ]);
+        }
+
+        if ($startDate->lt(today()->subYears(5)->startOfDay()) || $endDate->gt(today()->addYears(2)->endOfDay())) {
+            throw ValidationException::withMessages([
+                'start' => 'Requested date range is outside the supported calendar window.',
+            ]);
+        }
+
+        $start = $startDate->toDateString();
+        $end = $endDate->toDateString();
         $inRange = fn ($calendar) => $calendar->whereDate('slot_date', '>=', $start)->whereDate('slot_date', '<', $end);
 
         $events = [];

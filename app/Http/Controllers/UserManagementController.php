@@ -6,7 +6,10 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -50,7 +53,7 @@ class UserManagementController extends Controller
             'full_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
         $adminRole = Role::where('role_name', 'Admin')->firstOrFail();
@@ -82,6 +85,15 @@ class UserManagementController extends Controller
         }
 
         $user->update(['status' => $validated['status']]);
+
+        if ($validated['status'] === 'Inactive') {
+            $user->setRememberToken(Str::random(60));
+            $user->save();
+
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->user_id)->delete();
+            }
+        }
 
         return back()->with('status', 'Account status updated.');
     }

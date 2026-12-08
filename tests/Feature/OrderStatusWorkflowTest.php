@@ -40,7 +40,7 @@ class OrderStatusWorkflowTest extends TestCase
         Carbon::setTestNow('2026-11-22 09:00:00');
         $this->seed(DatabaseSeeder::class);
         $this->admin = $this->createUser('Admin', 'status-admin@example.com');
-        $this->owner = User::where('email', env('JQ_OWNER_EMAIL', 'owner@jqfoodhub.local'))->firstOrFail();
+        $this->owner = User::whereHas('role', fn ($q) => $q->where('role_name', 'Owner'))->firstOrFail();
         $this->customer = $this->createUser('Customer', 'status-customer@example.com');
         $category = Category::create(['category_name' => 'Lumpia', 'description' => null]);
         $this->product = Product::create([

@@ -20,8 +20,12 @@ class CateringBookingRequest extends FormRequest
 
     public function rules(): array
     {
+        $maxAdvanceDays = (int) config('jqfood.max_catering_advance_days', 365);
+        $minDate = today()->addDays(3)->toDateString();
+        $maxDate = today()->addDays($maxAdvanceDays)->toDateString();
+
         return [
-            'slot_date' => ['required', 'date', 'after_or_equal:'.today()->addDays(3)->toDateString()],
+            'slot_date' => ['required', 'date', 'after_or_equal:'.$minDate, 'before_or_equal:'.$maxDate],
             'event_type' => ['required', 'string', 'max:50'],
             'guest_count' => ['required', 'integer', 'min:1'],
             'package_id' => [

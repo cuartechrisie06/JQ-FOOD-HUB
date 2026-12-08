@@ -60,6 +60,7 @@ class CheckoutController extends Controller
             'amountDueNow' => $summary['amount_due_now'],
             'defaultAddress' => auth()->user()->address,
             'minimumDate' => today()->addDays($summary['max_lead_time'])->toDateString(),
+            'maximumDate' => today()->addDays((int) config('jqfood.max_order_advance_days', 90))->toDateString(),
             'checkoutToken' => $checkoutToken,
         ]);
     }
@@ -79,6 +80,10 @@ class CheckoutController extends Controller
         }
 
         $order = DB::transaction(function () use ($request, $cart) {
+            $user = User::where('user_id', $request->user()->user_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $products = Product::with('category')
                 ->whereIn('product_id', array_keys($cart))
                 ->lockForUpdate()
@@ -138,11 +143,37 @@ class CheckoutController extends Controller
             }
 
             $orderType = $summary['order_type'];
-            if (in_array($orderType, ['Bulk', 'Packed Lunch'], true)
-                && $calendar->bookedCount() >= $calendar->max_bookings) {
-                throw ValidationException::withMessages([
-                    'fulfillment_date' => 'This date is fully booked for bulk orders and packed lunches. Please choose another date.',
-                ]);
+            if (in_array($orderType, AvailabilityCalendar::CAPACITY_ORDER_TYPES, true)) {
+                $maxPendingCapacity = (int) config('jqfood.max_pending_capacity_orders_per_user', 2);
+                $userPendingCapacityTotal = Order::where('user_id', $user->user_id)
+                    ->whereIn('order_type', AvailabilityCalendar::CAPACITY_ORDER_TYPES)
+                    ->where('status', 'Pending')
+                    ->count();
+
+                if ($userPendingCapacityTotal >= $maxPendingCapacity) {
+                    throw ValidationException::withMessages([
+                        'fulfillment_date' => "You already have {$maxPendingCapacity} pending bulk/event orders awaiting confirmation. Please settle or cancel an existing order before reserving another date.",
+                    ]);
+                }
+
+                $maxPendingPerDay = (int) config('jqfood.max_pending_capacity_orders_per_user_per_day', 1);
+                $userPendingOnDate = Order::where('user_id', $user->user_id)
+                    ->where('calendar_id', $calendar->calendar_id)
+                    ->whereIn('order_type', AvailabilityCalendar::CAPACITY_ORDER_TYPES)
+                    ->where('status', 'Pending')
+                    ->count();
+
+                if ($userPendingOnDate >= $maxPendingPerDay) {
+                    throw ValidationException::withMessages([
+                        'fulfillment_date' => 'You already have a pending bulk or packed-lunch order reserved for this date.',
+                    ]);
+                }
+
+                if ($calendar->bookedCount() >= $calendar->max_bookings) {
+                    throw ValidationException::withMessages([
+                        'fulfillment_date' => 'This date is fully booked for bulk orders and packed lunches. Please choose another date.',
+                    ]);
+                }
             }
 
             $total = $summary['total'];

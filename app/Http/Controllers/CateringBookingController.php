@@ -6,6 +6,7 @@ use App\Http\Requests\CateringBookingRequest;
 use App\Models\AvailabilityCalendar;
 use App\Models\CateringBooking;
 use App\Models\FoodPackage;
+use App\Models\User;
 use App\Services\OrderNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,19 @@ class CateringBookingController extends Controller
 
         $start = Carbon::parse($validated['start'])->startOfDay();
         $end = Carbon::parse($validated['end'])->startOfDay();
+        $maxRangeDays = (int) config('jqfood.max_calendar_range_days', 62);
+
+        if ($start->diffInDays($end) > $maxRangeDays) {
+            throw ValidationException::withMessages([
+                'end' => "Date range cannot exceed {$maxRangeDays} days.",
+            ]);
+        }
+
+        if ($start->lt(today()->subYear()->startOfDay()) || $end->gt(today()->addYears(2)->endOfDay())) {
+            throw ValidationException::withMessages([
+                'start' => 'Requested date range is outside the supported calendar window.',
+            ]);
+        }
         $calendars = AvailabilityCalendar::withBookedCounts()
             ->whereDate('slot_date', '>=', $start->toDateString())
             ->whereDate('slot_date', '<', $end->toDateString())
@@ -82,6 +96,21 @@ class CateringBookingController extends Controller
         $validated = $request->validated();
 
         $booking = DB::transaction(function () use ($request, $validated) {
+            $user = User::where('user_id', $request->user()->user_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $maxPendingPerUser = (int) config('jqfood.max_pending_catering_bookings_per_user', 3);
+            $userPendingTotal = CateringBooking::where('user_id', $user->user_id)
+                ->where('status', 'Pending')
+                ->count();
+
+            if ($userPendingTotal >= $maxPendingPerUser) {
+                throw ValidationException::withMessages([
+                    'slot_date' => "You already have {$maxPendingPerUser} pending catering requests. Please wait for review or cancel an existing request before submitting another.",
+                ]);
+            }
+
             $package = FoodPackage::where('package_id', $validated['package_id'])
                 ->where('is_available', true)
                 ->lockForUpdate()
@@ -112,8 +141,20 @@ class CateringBookingController extends Controller
                 ]);
             }
 
+            $maxPendingPerDay = (int) config('jqfood.max_pending_catering_bookings_per_user_per_day', 1);
+            $userPendingForDate = CateringBooking::where('user_id', $user->user_id)
+                ->where('calendar_id', $calendar->calendar_id)
+                ->where('status', 'Pending')
+                ->count();
+
+            if ($userPendingForDate >= $maxPendingPerDay) {
+                throw ValidationException::withMessages([
+                    'slot_date' => 'You already have a pending catering request for this date. Please wait for review or cancel it before requesting another.',
+                ]);
+            }
+
             return CateringBooking::create([
-                'user_id' => $request->user()->user_id,
+                'user_id' => $user->user_id,
                 'package_id' => $validated['package_id'],
                 'calendar_id' => $calendar->calendar_id,
                 'order_id' => null,

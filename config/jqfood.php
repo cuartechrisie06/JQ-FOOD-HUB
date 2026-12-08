@@ -2,7 +2,16 @@
 
 return [
     'default_max_bookings' => 2,
-    'owner_email' => env('OWNER_EMAIL', env('JQ_OWNER_EMAIL', 'owner@jqfoodhub.local')),
+    'max_calendar_range_days' => 62,
+    'max_admin_calendar_range_days' => 93,
+    'max_report_range_days' => 366,
+    'max_order_advance_days' => 90,
+    'max_catering_advance_days' => 365,
+    'max_pending_capacity_orders_per_user' => 2,
+    'max_pending_capacity_orders_per_user_per_day' => 1,
+    'max_pending_catering_bookings_per_user' => 3,
+    'max_pending_catering_bookings_per_user_per_day' => 1,
+    'owner_email' => env('OWNER_EMAIL', env('JQ_OWNER_EMAIL')),
     'owner_password' => env('OWNER_PASSWORD', env('JQ_OWNER_PASSWORD')),
     'owner_name' => env('OWNER_NAME', env('JQ_OWNER_NAME', 'JQ Food Hub Owner')),
     'owner_phone' => env('OWNER_PHONE', env('JQ_OWNER_PHONE', '')),

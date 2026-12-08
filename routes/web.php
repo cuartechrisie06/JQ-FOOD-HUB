@@ -9,6 +9,7 @@ use App\Http\Controllers\AdminPaymentController;
 use App\Http\Controllers\AdminMenuController;
 use App\Http\Controllers\AdminReportingController;
 use App\Http\Controllers\AdminReviewController;
+use App\Http\Controllers\AdminSecurityController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -65,8 +66,8 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::put('/reviews/{review}', [ReviewController::class, 'update'])->name('reviews.update');
 
     Route::get('/catering', [CateringBookingController::class, 'index'])->name('catering.index');
-    Route::get('/catering/availability-events', [CateringBookingController::class, 'events'])->name('catering.events');
-    Route::post('/catering/bookings', [CateringBookingController::class, 'store'])->name('catering.bookings.store');
+    Route::get('/catering/availability-events', [CateringBookingController::class, 'events'])->middleware('throttle:60,1')->name('catering.events');
+    Route::post('/catering/bookings', [CateringBookingController::class, 'store'])->middleware('throttle:6,1')->name('catering.bookings.store');
     Route::patch('/catering/bookings/{booking}/cancel', [CateringBookingController::class, 'cancel'])->name('catering.bookings.cancel');
 
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -75,7 +76,7 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::delete('/cart/{product}', [CartController::class, 'destroy'])->name('cart.destroy');
 
     Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 
     Route::get('/orders', [CustomerOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
@@ -84,6 +85,9 @@ Route::middleware(['auth', 'customer'])->group(function () {
 
     Route::get('/account', [CustomerAccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [CustomerAccountController::class, 'update'])->name('account.update');
+    Route::post('/account/email/verify', [CustomerAccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('account.email.verify');
+    Route::post('/account/email/resend', [CustomerAccountController::class, 'resendEmailOtp'])->middleware('throttle:5,1')->name('account.email.resend');
+    Route::delete('/account/email/cancel', [CustomerAccountController::class, 'cancelEmailChange'])->name('account.email.cancel');
 });
 
 Route::middleware('guest')->group(function () {
@@ -93,11 +97,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/register/verify', [RegisterController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('register.verify');
     Route::post('/register/resend-otp', [RegisterController::class, 'resendOtp'])->middleware('throttle:5,1')->name('register.resend-otp');
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store']);
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
@@ -162,11 +166,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         'destroy' => 'admin.packages.destroy',
     ]);
     Route::patch('packages/{package}/toggle', [FoodPackageController::class, 'toggle'])->name('packages.toggle');
+    Route::get('/security', [AdminSecurityController::class, 'edit'])->name('admin.security.edit');
+    Route::put('/security/password', [AdminSecurityController::class, 'updatePassword'])->name('admin.security.password');
+    Route::post('/security/email', [AdminSecurityController::class, 'requestEmailChange'])->middleware('throttle:5,1')->name('admin.security.email.request');
+    Route::post('/security/email/verify', [AdminSecurityController::class, 'verifyEmailChange'])->middleware('throttle:10,1')->name('admin.security.email.verify');
+    Route::post('/security/email/resend', [AdminSecurityController::class, 'resendEmailOtp'])->middleware('throttle:5,1')->name('admin.security.email.resend');
+    Route::delete('/security/email/cancel', [AdminSecurityController::class, 'cancelEmailChange'])->name('admin.security.email.cancel');
+    Route::post('/security/logout-other-sessions', [AdminSecurityController::class, 'logoutOtherSessions'])->name('admin.security.logout-other-sessions');
 
     Route::middleware('owner')->group(function () {
         Route::get('/users', [UserManagementController::class, 'index'])->name('admin.users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('admin.users.store');
         Route::patch('/users/{user}/status', [UserManagementController::class, 'updateStatus'])->name('admin.users.status');
         Route::patch('/users/{user}/role', [UserManagementController::class, 'updateRole'])->name('admin.users.role');
+        Route::post('/security/logout-all-sessions', [AdminSecurityController::class, 'logoutAllSessions'])->name('admin.security.logout-all-sessions');
     });
 });

@@ -78,7 +78,7 @@ class CustomerOrderingTest extends TestCase
         $this->assertSame('1 Customer Street', $order->delivery_address);
         $this->assertSame(550.0, (float) $order->payments->first()->amount);
         $this->assertSame([], session('cart', []));
-        $ownerId = User::where('email', env('JQ_OWNER_EMAIL', 'owner@jqfoodhub.local'))->value('user_id');
+        $ownerId = User::whereHas('role', fn ($q) => $q->where('role_name', 'Owner'))->value('user_id');
         $this->assertDatabaseHas('notifications', [
             'user_id' => $ownerId,
             'order_id' => $order->order_id,

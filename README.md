@@ -29,7 +29,13 @@ npm run build
 php artisan serve
 ```
 
-The local Owner account seeded by `DatabaseSeeder` defaults to `owner@jqfoodhub.local` with password `password`. Change the password immediately and configure a unique `JQ_OWNER_PASSWORD` before seeding a production database. The Owner email/name/phone/address can be configured with `JQ_OWNER_EMAIL`, `JQ_OWNER_NAME`, `JQ_OWNER_PHONE`, and `JQ_OWNER_ADDRESS`.
+Before running `php artisan migrate --seed`, configure `OWNER_EMAIL` and a strong `OWNER_PASSWORD` (at least 12 characters) in your local `.env` file (never commit `.env` or hardcode credentials in source control). Optional details can be configured with `OWNER_NAME`, `OWNER_PHONE`, and `OWNER_ADDRESS` (or the legacy `JQ_OWNER_*` equivalents).
+
+To rotate an existing Owner account's email/password and log out all active sessions, update `OWNER_EMAIL` / `OWNER_PASSWORD` in `.env` (or your hosting environment) and run:
+
+```powershell
+php artisan owner:rotate --logout-all
+```
 
 No Admin account is seeded by default; create one from **Admin → Users** while signed in as the Owner.
 

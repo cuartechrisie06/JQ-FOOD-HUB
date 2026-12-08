@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="OWNER_EMAIL" value="test-owner@example.test" force="true"/>
+        <env name="OWNER_PASSWORD" value="TestOwnerPass!2026" force="true"/>
     </php>
 </phpunit>

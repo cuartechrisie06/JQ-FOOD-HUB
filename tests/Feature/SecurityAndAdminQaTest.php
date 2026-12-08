@@ -37,7 +37,7 @@ class SecurityAndAdminQaTest extends TestCase
         Carbon::setTestNow('2026-11-22 09:00:00');
         $this->seed(DatabaseSeeder::class);
 
-        $this->owner = User::where('email', env('JQ_OWNER_EMAIL', 'owner@jqfoodhub.local'))->firstOrFail();
+        $this->owner = User::whereHas('role', fn ($q) => $q->where('role_name', 'Owner'))->firstOrFail();
         $this->admin = $this->makeUser('Admin', 'qa-admin@example.com');
         $this->customer = $this->makeUser('Customer', 'qa-customer@example.com');
     }
@@ -419,6 +419,343 @@ class SecurityAndAdminQaTest extends TestCase
                 && ($request['to'][0]['email'] ?? null) === 'otp-user@example.com'
                 && str_contains((string) ($request['htmlContent'] ?? ''), '654321');
         });
+    }
+
+    public function test_owner_seeder_does_not_overwrite_existing_owner_and_rejects_weak_passwords(): void
+    {
+        $originalHash = $this->owner->password_hash;
+        config()->set('jqfood.owner_password', 'AnotherStrongPass!2026');
+        $this->seed(\Database\Seeders\OwnerSeeder::class);
+
+        $this->assertSame($originalHash, $this->owner->fresh()->password_hash);
+
+        User::where('user_id', $this->owner->user_id)->delete();
+        config()->set('jqfood.owner_password', 'password');
+
+        $this->expectException(\RuntimeException::class);
+        $this->seed(\Database\Seeders\OwnerSeeder::class);
+    }
+
+    public function test_owner_rotate_command_updates_credentials_and_revokes_sessions(): void
+    {
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'hijacked-session-id',
+            'user_id' => $this->owner->user_id,
+            'ip_address' => '203.0.113.10',
+            'user_agent' => 'AttackerBrowser',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $oldToken = $this->owner->remember_token;
+
+        $this->artisan('owner:rotate', [
+            '--email' => 'rotated-owner@example.test',
+            '--password' => 'RotatedStrongPass!2026',
+            '--logout-all' => true,
+        ])->assertSuccessful();
+
+        $rotated = $this->owner->fresh();
+        $this->assertSame('rotated-owner@example.test', $rotated->email);
+        $this->assertTrue(Hash::check('RotatedStrongPass!2026', $rotated->password_hash));
+        $this->assertNotSame($oldToken, $rotated->remember_token);
+        $this->assertDatabaseMissing('sessions', ['id' => 'hijacked-session-id']);
+    }
+
+    public function test_login_is_rate_limited_after_repeated_failures(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => $this->owner->email,
+                'password' => 'wrong-password-123',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $response = $this->post('/login', [
+            'email' => $this->owner->email,
+            'password' => config('jqfood.owner_password'),
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_admin_can_change_password_and_other_sessions_are_revoked(): void
+    {
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'other-device-session',
+            'user_id' => $this->admin->user_id,
+            'ip_address' => '198.51.100.20',
+            'user_agent' => 'OtherDevice',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.security.edit'))
+            ->assertOk()
+            ->assertSee('Account Security');
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.security.password'), [
+                'current_password' => 'password123',
+                'password' => 'NewAdminSecurePass!2026',
+                'password_confirmation' => 'NewAdminSecurePass!2026',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue(Hash::check('NewAdminSecurePass!2026', $this->admin->fresh()->password_hash));
+        $this->assertDatabaseMissing('sessions', ['id' => 'other-device-session']);
+    }
+
+    public function test_calendar_and_report_endpoints_reject_excessive_date_ranges_and_far_future_dates(): void
+    {
+        $this->actingAs($this->customer)
+            ->getJson('/catering/availability-events?start=2026-01-01&end=2030-01-01')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('end');
+
+        $this->actingAs($this->admin)
+            ->getJson('/admin/availability-calendar/events?start=2026-01-01&end=2027-01-01')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('end');
+
+        $this->actingAs($this->admin)
+            ->get('/admin/reports?from=2020-01-01&to=2026-12-31')
+            ->assertSessionHasErrors('to');
+
+        $package = FoodPackage::where('is_available', true)->firstOrFail();
+        $this->actingAs($this->customer)
+            ->post('/catering/bookings', [
+                'slot_date' => today()->addDays(400)->toDateString(),
+                'event_type' => 'Far Future',
+                'guest_count' => max(30, (int) ($package->min_pax ?? 20)),
+                'package_id' => $package->package_id,
+                'event_time' => '18:00',
+                'event_location' => 'Tagum City',
+            ])
+            ->assertSessionHasErrors('slot_date');
+
+        $category = Category::create(['category_name' => 'Lumpia', 'description' => null]);
+        $product = Product::create([
+            'category_id' => $category->category_id,
+            'product_name' => 'Fresh Lumpia',
+            'description' => null,
+            'unit' => 'pack',
+            'unit_price' => 150,
+            'stock_qty' => 50,
+            'lead_time_days' => 1,
+            'image_path' => null,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 1]);
+        $this->actingAs($this->customer)
+            ->post('/checkout', [
+                'fulfillment_method' => 'Pickup',
+                'fulfillment_date' => today()->addDays(120)->toDateString(),
+                'fulfillment_time' => '12:00',
+                'payment_method' => 'Cash',
+            ])
+            ->assertSessionHasErrors('fulfillment_date');
+    }
+
+    public function test_slot_hoarding_is_blocked_for_catering_bookings_and_bulk_orders(): void
+    {
+        $package = FoodPackage::create([
+            'package_group' => 'Food Packages',
+            'package_name' => 'Hoard Guard Package',
+            'pricing_type' => 'Fixed',
+            'description' => 'Test package',
+            'price' => 5000,
+            'min_pax' => 10,
+            'max_pax' => 50,
+            'event_type' => 'Birthday',
+            'is_available' => true,
+        ]);
+
+        $date1 = today()->addDays(5)->toDateString();
+        $payload = [
+            'slot_date' => $date1,
+            'event_type' => 'Birthday',
+            'guest_count' => 20,
+            'package_id' => $package->package_id,
+            'event_time' => '18:00',
+            'event_location' => 'Tagum City',
+        ];
+
+        // 1st catering booking on date1 succeeds
+        $this->actingAs($this->customer)->post('/catering/bookings', $payload)->assertRedirect(route('orders.index'));
+
+        // 2nd pending catering booking by same customer on same date is blocked
+        $this->actingAs($this->customer)->post('/catering/bookings', $payload)->assertSessionHasErrors('slot_date');
+
+        // Bookings on 2 more distinct dates succeed up to the per-user cap (3)
+        $this->actingAs($this->customer)->post('/catering/bookings', array_merge($payload, ['slot_date' => today()->addDays(6)->toDateString()]))->assertRedirect(route('orders.index'));
+        $this->actingAs($this->customer)->post('/catering/bookings', array_merge($payload, ['slot_date' => today()->addDays(7)->toDateString()]))->assertRedirect(route('orders.index'));
+
+        // 4th pending catering booking overall is blocked
+        $this->actingAs($this->customer)
+            ->post('/catering/bookings', array_merge($payload, ['slot_date' => today()->addDays(8)->toDateString()]))
+            ->assertSessionHasErrors('slot_date');
+
+        // Bulk order slot hoarding: same customer cannot hold >1 pending bulk order on same date or >2 total
+        $category = Category::create(['category_name' => 'Lumpia', 'description' => null]);
+        $product = Product::create([
+            'category_id' => $category->category_id,
+            'product_name' => 'Bulk Shanghai',
+            'description' => null,
+            'unit' => 'pack',
+            'unit_price' => 100,
+            'stock_qty' => 200,
+            'lead_time_days' => 1,
+            'image_path' => null,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        $bulkDate1 = today()->addDays(10)->toDateString();
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 10]);
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => $bulkDate1,
+            'fulfillment_time' => '11:00',
+            'payment_method' => 'Cash',
+        ])->assertRedirect();
+
+        // 2nd pending bulk order on same date is blocked
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 10]);
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => $bulkDate1,
+            'fulfillment_time' => '13:00',
+            'payment_method' => 'Cash',
+        ])->assertSessionHasErrors('fulfillment_date');
+
+        // 2nd pending bulk order on another date succeeds (total 2)
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => today()->addDays(11)->toDateString(),
+            'fulfillment_time' => '13:00',
+            'payment_method' => 'Cash',
+        ])->assertRedirect();
+
+        // 3rd pending bulk order across dates is blocked
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 10]);
+        $this->actingAs($this->customer)->post('/checkout', [
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_date' => today()->addDays(12)->toDateString(),
+            'fulfillment_time' => '13:00',
+            'payment_method' => 'Cash',
+        ])->assertSessionHasErrors('fulfillment_date');
+    }
+
+    public function test_email_change_requires_current_password_and_otp_verification_for_customer_and_admin(): void
+    {
+        Mail::fake();
+
+        // Customer cannot change email without current_password
+        $this->actingAs($this->customer)
+            ->put('/account', [
+                'full_name' => $this->customer->full_name,
+                'email' => 'new-customer@example.com',
+                'phone' => $this->customer->phone,
+                'customer_type' => 'Individual',
+            ])
+            ->assertSessionHasErrors('current_password');
+        $this->assertSame('qa-customer@example.com', $this->customer->fresh()->email);
+
+        // Wrong current_password is rejected
+        $this->actingAs($this->customer)
+            ->put('/account', [
+                'full_name' => $this->customer->full_name,
+                'email' => 'new-customer@example.com',
+                'current_password' => 'wrong-password',
+                'phone' => $this->customer->phone,
+                'customer_type' => 'Individual',
+            ])
+            ->assertSessionHasErrors('current_password');
+        Mail::assertNothingSent();
+
+        // Valid current_password sends OTP to new email, but does NOT commit email yet
+        $otp = null;
+        $this->actingAs($this->customer)
+            ->put('/account', [
+                'full_name' => 'Customer Updated',
+                'email' => 'new-customer@example.com',
+                'current_password' => 'password123',
+                'phone' => $this->customer->phone,
+                'customer_type' => 'Individual',
+            ])
+            ->assertRedirect('/account');
+
+        $this->assertSame('qa-customer@example.com', $this->customer->fresh()->email);
+        $this->assertSame('Customer Updated', $this->customer->fresh()->full_name);
+
+        Mail::assertSent(\App\Mail\EmailChangeOtpMail::class, function (\App\Mail\EmailChangeOtpMail $mail) use (&$otp) {
+            $otp = $mail->otp;
+
+            return $mail->hasTo('new-customer@example.com');
+        });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $otp);
+
+        // Wrong OTP does not commit and increments attempts
+        $this->actingAs($this->customer)
+            ->post(route('account.email.verify'), ['otp' => '000000'])
+            ->assertSessionHasErrors('otp');
+        $this->assertSame('qa-customer@example.com', $this->customer->fresh()->email);
+
+        // Valid OTP commits the email change and clears pending record
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'stale-customer-session',
+            'user_id' => $this->customer->user_id,
+            'ip_address' => '203.0.113.50',
+            'user_agent' => 'StaleBrowser',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($this->customer)
+            ->post(route('account.email.verify'), ['otp' => $otp])
+            ->assertRedirect(route('account.edit'));
+
+        $this->assertSame('new-customer@example.com', $this->customer->fresh()->email);
+        $this->assertDatabaseMissing('email_change_otps', ['user_id' => $this->customer->user_id]);
+        $this->assertDatabaseMissing('sessions', ['id' => 'stale-customer-session']);
+
+        // Admin email change also requires current_password + OTP
+        $adminOtp = null;
+        $this->actingAs($this->admin)
+            ->post(route('admin.security.email.request'), [
+                'email' => 'new-admin@example.com',
+                'current_password' => 'wrong-pass',
+            ])
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.security.email.request'), [
+                'email' => 'new-admin@example.com',
+                'current_password' => 'password123',
+            ])
+            ->assertRedirect(route('admin.security.edit'));
+
+        $this->assertSame('qa-admin@example.com', $this->admin->fresh()->email);
+        Mail::assertSent(\App\Mail\EmailChangeOtpMail::class, function (\App\Mail\EmailChangeOtpMail $mail) use (&$adminOtp) {
+            if ($mail->hasTo('new-admin@example.com')) {
+                $adminOtp = $mail->otp;
+
+                return true;
+            }
+
+            return false;
+        });
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.security.email.verify'), ['otp' => $adminOtp])
+            ->assertRedirect(route('admin.security.edit'));
+
+        $this->assertSame('new-admin@example.com', $this->admin->fresh()->email);
     }
 
     private function makeUser(string $roleName, string $email): User
