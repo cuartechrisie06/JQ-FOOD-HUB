@@ -10,8 +10,8 @@
 <div class="col-md-6"><label class="form-label" for="admin_full_name">Full Name</label><input id="admin_full_name" class="form-control" name="full_name" value="{{ old('full_name') }}" required></div>
 <div class="col-md-6"><label class="form-label" for="admin_email">Email</label><input id="admin_email" type="email" class="form-control" name="email" value="{{ old('email') }}" required></div>
 <div class="col-md-4"><label class="form-label" for="admin_phone">Phone</label><input id="admin_phone" class="form-control" name="phone" value="{{ old('phone') }}" required></div>
-<div class="col-md-4"><label class="form-label" for="admin_password">Password</label><input id="admin_password" type="password" class="form-control" name="password" required></div>
-<div class="col-md-4"><label class="form-label" for="admin_password_confirmation">Confirm Password</label><input id="admin_password_confirmation" type="password" class="form-control" name="password_confirmation" required></div>
+<div class="col-md-4"><label class="form-label" for="admin_password">Password</label><div class="input-group"><input id="admin_password" type="password" class="form-control" name="password" minlength="12" required autocomplete="new-password"><button class="btn btn-outline-secondary" type="button" data-password-toggle="admin_password" aria-label="Show password" aria-pressed="false" title="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
+<div class="col-md-4"><label class="form-label" for="admin_password_confirmation">Confirm Password</label><div class="input-group"><input id="admin_password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password"><button class="btn btn-outline-secondary" type="button" data-password-toggle="admin_password_confirmation" aria-label="Show confirm password" aria-pressed="false" title="Show confirm password"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
 <div class="col-12"><button class="btn btn-jq" type="submit">Create Admin</button></div>
 </form>
 </div></div>

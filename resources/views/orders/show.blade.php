@@ -8,9 +8,28 @@
     </ol>
 </nav>
 
+@php
+    $orderPaymentBadge = null;
+    if ($order->status !== 'Cancelled' && $order->payments->isNotEmpty()) {
+        if ($order->payments->contains('status', 'Rejected')) {
+            $orderPaymentBadge = 'Payment Rejected';
+        } elseif ($order->payments->contains(fn ($p) => $p->status === 'Pending' && ! empty($p->proof_image))) {
+            $orderPaymentBadge = 'Payment Under Review';
+        } elseif ($order->payments->contains('status', 'Pending')) {
+            $orderPaymentBadge = 'Payment Pending';
+        } elseif ($order->payments->every(fn ($p) => $p->status === 'Verified')) {
+            $orderPaymentBadge = 'Payment Verified';
+        }
+    }
+@endphp
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h2 mb-0 fw-bold">Order JQ-{{ str_pad($order->order_id, 4, '0', STR_PAD_LEFT) }}</h1>
-    @include('partials.status-badge', ['status' => $order->status])
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if($orderPaymentBadge)
+            @include('partials.status-badge', ['status' => $orderPaymentBadge])
+        @endif
+        @include('partials.status-badge', ['status' => $order->status])
+    </div>
 </div>
 
 <div class="card mb-4"><div class="card-body">

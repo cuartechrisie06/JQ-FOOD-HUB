@@ -526,6 +526,45 @@ function initCateringCalendar() {
     });
 }
 
+function initPasswordToggles() {
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-password-toggle]');
+        if (!button) return;
+
+        const target = document.getElementById(button.dataset.passwordToggle);
+        if (!target) return;
+
+        const reveal = target.type === 'password';
+        target.type = reveal ? 'text' : 'password';
+        button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+        button.setAttribute('title', reveal ? 'Hide password' : 'Show password');
+
+        const icon = button.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('bi-eye', !reveal);
+            icon.classList.toggle('bi-eye-slash', reveal);
+        }
+    });
+
+    const updateCapsLock = (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.dataset.capslockTarget) return;
+        const warning = document.getElementById(input.dataset.capslockTarget);
+        if (!warning || typeof event.getModifierState !== 'function') return;
+        warning.hidden = !event.getModifierState('CapsLock');
+    };
+
+    document.addEventListener('keydown', updateCapsLock);
+    document.addEventListener('keyup', updateCapsLock);
+    document.addEventListener('blur', (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.dataset.capslockTarget) return;
+        const warning = document.getElementById(input.dataset.capslockTarget);
+        if (warning) warning.hidden = true;
+    }, true);
+}
+
 function initRegisterForm() {
     const form = document.querySelector('[data-register-form]');
     if (!form) return;
@@ -546,21 +585,6 @@ function initRegisterForm() {
         typeSelect.addEventListener('change', toggleBusiness);
         toggleBusiness();
     }
-
-    form.querySelectorAll('[data-password-toggle]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const target = document.getElementById(button.dataset.passwordToggle);
-            if (!target) return;
-            const reveal = target.type === 'password';
-            target.type = reveal ? 'text' : 'password';
-            button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
-            const icon = button.querySelector('i');
-            if (icon) {
-                icon.classList.toggle('bi-eye', !reveal);
-                icon.classList.toggle('bi-eye-slash', reveal);
-            }
-        });
-    });
 
     const password = document.getElementById('password');
     const confirm = document.getElementById('password_confirmation');
@@ -589,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initConfirmAndOnce();
     initQuantitySteppers();
     initMisc();
+    initPasswordToggles();
     initCheckout();
     initRegisterForm();
     initPackageRange();

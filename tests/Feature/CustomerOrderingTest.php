@@ -94,6 +94,8 @@ class CustomerOrderingTest extends TestCase
         $this->assertSame('100.00', $order->items->firstWhere('product_id', $product->product_id)->fresh()->unit_price);
         $this->get(route('orders.confirmation', $order))
             ->assertOk()
+            ->assertSee('Payment Pending')
+            ->assertDontSee('Order received')
             ->assertSee('JQ-0001')
             ->assertSee('550.00');
     }

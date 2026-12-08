@@ -57,7 +57,12 @@
         </div>
         <div class="col-md-6">
             <label class="form-label" for="current_password">Current Password <span class="text-muted small">(required only to change email)</span></label>
-            <input class="form-control" type="password" id="current_password" name="current_password" autocomplete="current-password">
+            <div class="input-group">
+                <input class="form-control" type="password" id="current_password" name="current_password" autocomplete="current-password">
+                <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false" title="Show password">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
         <div class="col-md-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" required></div>
         <div class="col-md-6"><label class="form-label" for="customer_type">Customer Type</label><select class="form-select" id="customer_type" name="customer_type" required><option value="Individual" @selected(old('customer_type', $user->customer_type) === 'Individual')>Individual</option><option value="Business" @selected(old('customer_type', $user->customer_type) === 'Business')>Business</option></select></div>

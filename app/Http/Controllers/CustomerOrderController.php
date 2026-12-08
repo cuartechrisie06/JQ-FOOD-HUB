@@ -10,7 +10,7 @@ class CustomerOrderController extends Controller
     public function index(): View
     {
         return view('orders.index', [
-            'orders' => auth()->user()->orders()->with('calendar')->latest('created_at')->paginate(10),
+            'orders' => auth()->user()->orders()->with(['calendar', 'payments'])->latest('created_at')->paginate(10),
             'bookings' => auth()->user()->cateringBookings()
                 ->with(['foodPackage', 'calendar'])
                 ->whereNull('order_id')
@@ -28,9 +28,10 @@ class CustomerOrderController extends Controller
             ->where('type', 'Status Change')
             ->orderBy('created_at')
             ->get();
+        $hasUnverifiedPayment = $order->payments->contains(fn ($p) => $p->status !== 'Verified');
         $timeline = collect([[
-            'status' => 'Pending',
-            'message' => 'Order placed.',
+            'status' => $order->status === 'Pending' && $hasUnverifiedPayment ? 'Payment Pending' : 'Pending',
+            'message' => $hasUnverifiedPayment ? 'Order submitted — awaiting payment verification.' : 'Order submitted.',
             'created_at' => $order->created_at,
         ]])->concat($statusNotifications->map(function ($notification) {
             preg_match('/changed from .+ to (.+)\.$/', $notification->message, $matches);

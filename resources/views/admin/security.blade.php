@@ -61,7 +61,12 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="email_current_password">Current Password</label>
-                        <input id="email_current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                        <div class="input-group">
+                            <input id="email_current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                            <button class="btn btn-outline-secondary" type="button" data-password-toggle="email_current_password" aria-label="Show password" aria-pressed="false" title="Show password">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-outline-dark" type="submit">
@@ -84,16 +89,31 @@
                     @method('PUT')
                     <div class="col-12">
                         <label class="form-label" for="current_password">Current Password</label>
-                        <input id="current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                        <div class="input-group">
+                            <input id="current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                            <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false" title="Show password">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="password">New Password</label>
-                        <input id="password" type="password" class="form-control" name="password" minlength="12" required autocomplete="new-password">
+                        <div class="input-group">
+                            <input id="password" type="password" class="form-control" name="password" minlength="12" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                         <div class="form-text">Minimum 12 characters.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="password_confirmation">Confirm New Password</label>
-                        <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password">
+                        <div class="input-group">
+                            <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-password-toggle="password_confirmation" aria-label="Show confirm password" aria-pressed="false" title="Show confirm password">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-jq" type="submit">

@@ -106,7 +106,24 @@
                                 ₱{{ number_format($order->total_amount, 2) }}
                             </td>
                             <td>
-                                @include('partials.status-badge', ['status' => $order->status])
+                                @php
+                                    $paymentBadge = null;
+                                    if ($order->status !== 'Cancelled' && $order->payments->isNotEmpty()) {
+                                        if ($order->payments->contains('status', 'Rejected')) {
+                                            $paymentBadge = 'Payment Rejected';
+                                        } elseif ($order->payments->contains(fn ($p) => $p->status === 'Pending' && ! empty($p->proof_image))) {
+                                            $paymentBadge = 'Payment Under Review';
+                                        } elseif ($order->payments->contains('status', 'Pending')) {
+                                            $paymentBadge = 'Payment Pending';
+                                        }
+                                    }
+                                @endphp
+                                <div class="d-flex flex-wrap gap-1">
+                                    @include('partials.status-badge', ['status' => $paymentBadge ?? $order->status])
+                                    @if($paymentBadge && $order->status !== 'Pending')
+                                        @include('partials.status-badge', ['status' => $order->status])
+                                    @endif
+                                </div>
                             </td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-dark" href="{{ route('orders.show', $order) }}">
