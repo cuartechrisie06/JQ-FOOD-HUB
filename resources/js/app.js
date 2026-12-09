@@ -597,31 +597,30 @@ function initPasswordToggles() {
     }, true);
 }
 
-function initRegisterForm() {
-    const form = document.querySelector('[data-register-form]');
-    if (!form) return;
+function initCustomerProfileForms() {
+    document.querySelectorAll('form').forEach((form) => {
+        const typeSelect = form.querySelector('[data-customer-type]');
+        const businessWrap = form.querySelector('[data-business-field]');
+        if (!typeSelect || !businessWrap) return;
 
-    const typeSelect = form.querySelector('[data-customer-type]');
-    const businessWrap = form.querySelector('[data-business-field]');
-    const businessInput = document.getElementById('business_name');
+        const businessInput = businessWrap.querySelector('input[name="business_name"]');
+        const clearOnHide = form.hasAttribute('data-register-form');
 
-    if (typeSelect && businessWrap) {
         const toggleBusiness = () => {
             const isBusiness = typeSelect.value === 'Business';
             businessWrap.hidden = !isBusiness;
             if (businessInput) {
                 businessInput.required = isBusiness;
-                if (!isBusiness) businessInput.value = '';
+                if (!isBusiness && clearOnHide) businessInput.value = '';
             }
         };
+
         typeSelect.addEventListener('change', toggleBusiness);
         toggleBusiness();
-    }
+    });
 
-    const password = document.getElementById('password');
-    const confirm = document.getElementById('password_confirmation');
-    const matchFeedback = document.getElementById('password-match-feedback');
-    if (password && confirm && matchFeedback) {
+    const wirePasswordMatch = (password, confirm, matchFeedback) => {
+        if (!password || !confirm || !matchFeedback) return;
         const checkMatch = () => {
             if (!confirm.value) {
                 matchFeedback.textContent = '';
@@ -638,7 +637,25 @@ function initRegisterForm() {
         };
         password.addEventListener('input', checkMatch);
         confirm.addEventListener('input', checkMatch);
-    }
+    };
+
+    // Registration form default IDs
+    wirePasswordMatch(
+        document.getElementById('password'),
+        document.getElementById('password_confirmation'),
+        document.getElementById('password-match-feedback')
+    );
+
+    // Any form using declarative data-password-confirm attributes
+    document.querySelectorAll('[data-password-confirm]').forEach((confirm) => {
+        const sourceId = confirm.dataset.passwordConfirm;
+        const feedbackId = confirm.dataset.matchFeedback;
+        wirePasswordMatch(
+            sourceId ? document.getElementById(sourceId) : null,
+            confirm,
+            feedbackId ? document.getElementById(feedbackId) : null
+        );
+    });
 }
 
 function initCooldownButtons() {
@@ -673,7 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initCooldownButtons();
     initCheckout();
-    initRegisterForm();
+    initCustomerProfileForms();
     initPackageRange();
     initPaymentForms();
     initAdminPaymentModals();

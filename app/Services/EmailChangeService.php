@@ -176,6 +176,13 @@ class EmailChangeService
             ]);
         }
 
+        $previous = [
+            'otp_hash' => $record->otp_hash,
+            'attempts' => $record->attempts,
+            'expires_at' => $record->expires_at,
+            'resend_available_at' => $record->resend_available_at,
+        ];
+
         $otp = $this->generateOtp();
         $record->update([
             'otp_hash' => Hash::make($otp),
@@ -192,6 +199,8 @@ class EmailChangeService
                 self::OTP_EXPIRY_MINUTES
             ));
         } catch (Throwable $exception) {
+            $record->update($previous);
+
             Log::error('Failed to resend email change OTP.', [
                 'user_id' => $user->user_id,
                 'new_email' => $record->new_email,

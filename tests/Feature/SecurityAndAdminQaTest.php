@@ -856,6 +856,126 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'rogue@example.com']);
     }
 
+    public function test_customer_account_settings_profile_validation_password_change_and_sessions(): void
+    {
+        Mail::fake();
+
+        $this->actingAs($this->customer)
+            ->get(route('account.edit'))
+            ->assertOk()
+            ->assertSee('Account Settings')
+            ->assertSee('Profile &amp; Delivery Details', false)
+            ->assertSee('Change Email Address')
+            ->assertSee('Change Password')
+            ->assertSee('Active Sessions');
+
+        // Rejects invalid phone format and missing business_name for Business accounts
+        $this->actingAs($this->customer)
+            ->put(route('account.update'), [
+                'full_name' => '  Updated Name  ',
+                'phone' => 'invalid-phone',
+                'customer_type' => 'Business',
+                'business_name' => '',
+                'address' => '   ',
+            ])
+            ->assertSessionHasErrors(['phone', 'business_name']);
+
+        // Valid profile update without email or current_password succeeds and trims fields
+        $this->actingAs($this->customer)
+            ->put(route('account.update'), [
+                'full_name' => '  Maria Dela Cruz  ',
+                'phone' => ' 0917 555 8899 ',
+                'customer_type' => 'Business',
+                'business_name' => '  Dela Cruz Catering  ',
+                'address' => '  Purok 2, Mankilam  ',
+            ])
+            ->assertRedirect(route('account.edit'));
+
+        $fresh = $this->customer->fresh();
+        $this->assertSame('Maria Dela Cruz', $fresh->full_name);
+        $this->assertSame('0917 555 8899', $fresh->phone);
+        $this->assertSame('Business', $fresh->customer_type);
+        $this->assertSame('Dela Cruz Catering', $fresh->business_name);
+        $this->assertSame('Purok 2, Mankilam', $fresh->address);
+
+        // Dedicated email change request endpoint sends OTP and requires verification
+        $otp = null;
+        $this->actingAs($this->customer)
+            ->post(route('account.email.request'), [
+                'email' => '  NEW-DIRECT@EXAMPLE.COM ',
+                'current_password' => 'password123',
+            ])
+            ->assertRedirect(route('account.edit'));
+
+        Mail::assertSent(\App\Mail\EmailChangeOtpMail::class, function (\App\Mail\EmailChangeOtpMail $mail) use (&$otp) {
+            $otp = $mail->otp;
+
+            return $mail->hasTo('new-direct@example.com');
+        });
+        $this->assertSame('qa-customer@example.com', $this->customer->fresh()->email);
+
+        $this->actingAs($this->customer)
+            ->post(route('account.email.verify'), ['otp' => $otp])
+            ->assertRedirect(route('account.edit'));
+        $this->assertSame('new-direct@example.com', $this->customer->fresh()->email);
+
+        // Customer password change rejects wrong current password & reusing current password
+        $this->actingAs($this->customer)
+            ->put(route('account.password.update'), [
+                'current_password' => 'wrong-pass',
+                'password' => 'newpass123',
+                'password_confirmation' => 'newpass123',
+            ])
+            ->assertSessionHasErrors('current_password', null, 'passwordUpdate');
+
+        $this->actingAs($this->customer)
+            ->put(route('account.password.update'), [
+                'current_password' => 'password123',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+            ])
+            ->assertSessionHasErrors('password', null, 'passwordUpdate');
+
+        // Valid customer password change updates hash and revokes other sessions
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'other-customer-device',
+            'user_id' => $this->customer->user_id,
+            'ip_address' => '198.51.100.42',
+            'user_agent' => 'OtherPhone',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($this->customer)
+            ->put(route('account.password.update'), [
+                'current_password' => 'password123',
+                'password' => 'newCustomerPass99',
+                'password_confirmation' => 'newCustomerPass99',
+            ])
+            ->assertRedirect(route('account.edit'));
+
+        $this->assertTrue(Hash::check('newCustomerPass99', $this->customer->fresh()->password_hash));
+        $this->assertDatabaseMissing('sessions', ['id' => 'other-customer-device']);
+
+        // Sign out other devices revokes other sessions and rotates remember token
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'second-customer-device',
+            'user_id' => $this->customer->user_id,
+            'ip_address' => '198.51.100.43',
+            'user_agent' => 'Tablet',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+        $oldRemember = $this->customer->fresh()->remember_token;
+
+        $this->actingAs($this->customer)
+            ->post(route('account.logout-other-sessions'))
+            ->assertRedirect(route('account.edit'));
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'second-customer-device']);
+        $this->assertNotSame($oldRemember, $this->customer->fresh()->remember_token);
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([
