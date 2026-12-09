@@ -163,10 +163,22 @@ class OrderCalendarTest extends TestCase
             ->assertOk()
             ->assertSee('Catering requests awaiting review');
 
+        $this->actingAs($this->admin)->get('/admin/catering-bookings')
+            ->assertRedirect(route('admin.orders.index', ['tab' => 'catering']));
+
+        $this->actingAs($this->admin)->get('/admin/orders?tab=catering')
+            ->assertOk()
+            ->assertSee('Budget Meals - Option 1')
+            ->assertSee('Approve');
+
         $this->actingAs($this->admin)->patch("/admin/catering-bookings/{$booking->booking_id}/confirm")->assertRedirect();
 
         Mail::assertQueued(\App\Mail\BookingConfirmedMail::class);
         $this->assertSame(1, $calendar->fresh()->bookedCount());
+
+        $this->actingAs($this->admin)->get('/admin/orders?type=Catering')
+            ->assertOk()
+            ->assertSee('Catering');
     }
 
     public function test_customer_sees_pending_catering_request_in_my_orders(): void

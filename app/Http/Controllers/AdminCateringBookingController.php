@@ -17,36 +17,14 @@ use Illuminate\View\View;
 
 class AdminCateringBookingController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'status' => ['nullable', 'in:Pending,Confirmed,Rejected,Cancelled'],
-            'date' => ['nullable', 'date'],
-            'search' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $bookings = CateringBooking::with(['user', 'foodPackage', 'calendar', 'order'])
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $validated['status']))
-            ->when($request->filled('date'), fn ($query) => $query->whereHas(
-                'calendar',
-                fn ($calendar) => $calendar->whereDate('slot_date', $validated['date'])
-            ))
-            ->when($request->filled('search'), function ($query) use ($validated) {
-                $search = trim($validated['search']);
-                $query->where(function ($sub) use ($search) {
-                    $sub->where('event_type', 'like', "%{$search}%")
-                        ->orWhere('event_location', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
-                        ->orWhereHas('foodPackage', fn ($p) => $p->where('package_name', 'like', "%{$search}%"));
-                });
-            })
-            ->orderByDesc('created_at')
-            ->paginate(20)
-            ->withQueryString();
-
-        return view('admin.catering-bookings.index', [
-            'bookings' => $bookings,
-        ]);
+        return redirect()->route('admin.orders.index', array_filter([
+            'tab' => 'catering',
+            'booking_status' => $request->query('status'),
+            'date' => $request->query('date'),
+            'search' => $request->query('search'),
+        ], fn ($value) => $value !== null && $value !== ''));
     }
 
     public function show(CateringBooking $booking): View

@@ -77,7 +77,7 @@
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6">
-        <a class="text-decoration-none" href="{{ route('admin.catering-bookings.index') }}">
+        <a class="text-decoration-none" href="{{ route('admin.orders.index', ['tab' => 'catering', 'booking_status' => 'Pending']) }}">
             <div class="card card-hover p-3 d-flex flex-row align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
                     <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar2-heart fs-4" aria-hidden="true"></i></div>

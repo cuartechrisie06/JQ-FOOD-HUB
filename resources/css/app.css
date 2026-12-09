@@ -423,6 +423,10 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     background-position: right 0.75rem center;
 }
 .form-control:focus, .form-select:focus { border-color: var(--jq-red); box-shadow: var(--jq-focus); }
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
 .form-check-input:checked { background-color: var(--jq-red); border-color: var(--jq-red); }
 
 .img-preview { width: 100%; max-width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--jq-radius-sm); border: 1px solid var(--jq-border); background: var(--jq-yellow-light); }

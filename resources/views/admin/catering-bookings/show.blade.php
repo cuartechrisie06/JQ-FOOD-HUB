@@ -60,5 +60,5 @@
         </form>
     </div>
 @endif
-<a class="btn btn-outline-dark" href="{{ route('admin.catering-bookings.index') }}">Back to Bookings</a>
+<a class="btn btn-outline-dark" href="{{ route('admin.orders.index', ['tab' => 'catering']) }}">Back to Catering Requests</a>
 @endsection
