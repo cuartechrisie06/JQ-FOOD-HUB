@@ -41,5 +41,12 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
+
+        // Ensure upload directories exist when a fresh persistent volume is mounted at storage/app.
+        foreach ([storage_path('app/public'), storage_path('app/private')] as $directory) {
+            if (! is_dir($directory)) {
+                @mkdir($directory, 0775, true);
+            }
+        }
     }
 }
