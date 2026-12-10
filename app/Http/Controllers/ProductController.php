@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -71,9 +72,30 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $product->update(['is_available' => false]);
+        if ($product->orderItems()->exists()) {
+            return back()->with(
+                'error',
+                "Cannot delete \"{$product->product_name}\" because it is linked to existing orders. Deactivate it instead to hide it from customers."
+            );
+        }
 
-        return back()->with('status', 'Product deactivated instead of deleted.');
+        $name = $product->product_name;
+        $imagePath = $product->image_path;
+
+        try {
+            $product->delete();
+        } catch (QueryException) {
+            return back()->with(
+                'error',
+                "Cannot delete \"{$name}\" because it is linked to existing orders. Deactivate it instead to hide it from customers."
+            );
+        }
+
+        if ($imagePath && ! str_starts_with($imagePath, 'http://') && ! str_starts_with($imagePath, 'https://')) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return back()->with('status', "Product \"{$name}\" deleted.");
     }
 
     public function toggle(Product $product): RedirectResponse

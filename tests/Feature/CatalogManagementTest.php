@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AvailabilityCalendar;
 use App\Models\Category;
+use App\Models\CateringBooking;
 use App\Models\FoodPackage;
+use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -209,5 +212,149 @@ class CatalogManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Low Stock Lumpia')
             ->assertDontSee('Healthy Stock Lunch');
+    }
+
+    public function test_admin_can_delete_unused_products_and_packages_but_referenced_items_are_protected(): void
+    {
+        Storage::fake('public');
+
+        $category = Category::firstOrFail();
+        Storage::disk('public')->put('products/unused.png', 'fake-image');
+        $unusedProduct = $category->products()->create([
+            'product_name' => 'Deletable Lumpia',
+            'unit' => 'pack',
+            'unit_price' => 150,
+            'stock_qty' => 10,
+            'lead_time_days' => 1,
+            'image_path' => 'products/unused.png',
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        // Menu view renders Delete action for products
+        $this->actingAs($this->admin)
+            ->get('/admin/menu?tab=lumpia')
+            ->assertOk()
+            ->assertSee('Deletable Lumpia')
+            ->assertSee(route('admin.products.destroy', $unusedProduct), false);
+
+        // Deleting an unused product removes both the DB row and its uploaded photo
+        $this->actingAs($this->admin)
+            ->from('/admin/menu?tab=lumpia')
+            ->delete(route('admin.products.destroy', $unusedProduct))
+            ->assertRedirect('/admin/menu?tab=lumpia')
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseMissing('products', ['product_id' => $unusedProduct->product_id]);
+        Storage::disk('public')->assertMissing('products/unused.png');
+
+        // Product linked to an existing order cannot be permanently deleted
+        $orderedProduct = $category->products()->create([
+            'product_name' => 'Ordered Lumpia',
+            'unit' => 'pack',
+            'unit_price' => 200,
+            'stock_qty' => 10,
+            'lead_time_days' => 1,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        $customerRole = Role::where('role_name', 'Customer')->firstOrFail();
+        $customer = User::factory()->create([
+            'role_id' => $customerRole->role_id,
+            'status' => 'Active',
+        ]);
+        $calendar = AvailabilityCalendar::getOrCreateForDate(today()->addDays(5)->toDateString());
+        $order = Order::create([
+            'user_id' => $customer->user_id,
+            'calendar_id' => $calendar->calendar_id,
+            'order_type' => 'Regular',
+            'fulfillment_method' => 'Pickup',
+            'fulfillment_time' => '11:00:00',
+            'delivery_address' => null,
+            'total_amount' => 200,
+            'downpayment_amount' => 0,
+            'status' => 'Pending',
+            'notes' => null,
+            'created_at' => now(),
+        ]);
+        $order->items()->create([
+            'product_id' => $orderedProduct->product_id,
+            'package_id' => null,
+            'quantity' => 1,
+            'unit_price' => 200,
+            'subtotal' => 200,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->from('/admin/menu?tab=lumpia')
+            ->delete(route('admin.products.destroy', $orderedProduct))
+            ->assertRedirect('/admin/menu?tab=lumpia')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('products', ['product_id' => $orderedProduct->product_id]);
+
+        // Deleting an unused food package removes the package, its items, and its uploaded photo
+        Storage::disk('public')->put('packages/unused-pkg.png', 'fake-pkg-image');
+        $unusedPackage = FoodPackage::create([
+            'package_group' => 'Food Packages',
+            'package_name' => 'Deletable Package',
+            'pricing_type' => 'Fixed',
+            'description' => 'Temporary package',
+            'price' => 2500,
+            'event_type' => 'Birthday',
+            'image_path' => 'packages/unused-pkg.png',
+            'is_available' => true,
+        ]);
+        $unusedPackage->items()->create([
+            'item_description' => 'Pancit Canton',
+            'quantity' => '1 tray',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/menu?tab=packages&search=Deletable+Package')
+            ->assertOk()
+            ->assertSee(route('admin.packages.destroy', $unusedPackage), false);
+
+        $this->actingAs($this->admin)
+            ->from('/admin/menu?tab=packages')
+            ->delete(route('admin.packages.destroy', $unusedPackage))
+            ->assertRedirect('/admin/menu?tab=packages')
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseMissing('food_packages', ['package_id' => $unusedPackage->package_id]);
+        $this->assertDatabaseMissing('package_items', ['package_id' => $unusedPackage->package_id]);
+        Storage::disk('public')->assertMissing('packages/unused-pkg.png');
+
+        // Food package linked to a catering booking cannot be permanently deleted
+        $bookedPackage = FoodPackage::create([
+            'package_group' => 'Food Packages',
+            'package_name' => 'Booked Package',
+            'pricing_type' => 'Fixed',
+            'description' => 'Has booking',
+            'price' => 4500,
+            'event_type' => 'Wedding',
+            'is_available' => true,
+        ]);
+        CateringBooking::create([
+            'user_id' => $customer->user_id,
+            'package_id' => $bookedPackage->package_id,
+            'calendar_id' => $calendar->calendar_id,
+            'order_id' => null,
+            'event_type' => 'Wedding',
+            'event_time' => '14:00:00',
+            'event_location' => 'Tagum City',
+            'guest_count' => 50,
+            'status' => 'Pending',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->from('/admin/menu?tab=packages')
+            ->delete(route('admin.packages.destroy', $bookedPackage))
+            ->assertRedirect('/admin/menu?tab=packages')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('food_packages', ['package_id' => $bookedPackage->package_id]);
     }
 }

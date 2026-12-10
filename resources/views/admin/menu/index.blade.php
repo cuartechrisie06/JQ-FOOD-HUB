@@ -181,8 +181,14 @@
                     <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.products.edit', $product) }}">Edit</a>
                     <form class="d-inline" method="POST" action="{{ route('products.toggle', $product) }}">
                         @csrf @method('PATCH')
-                        <button class="btn btn-sm {{ $product->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">
+                        <button class="btn btn-sm {{ $product->is_available ? 'btn-outline-secondary' : 'btn-outline-success' }}">
                             {{ $product->is_available ? 'Deactivate' : 'Activate' }}
+                        </button>
+                    </form>
+                    <form class="d-inline" method="POST" action="{{ route('admin.products.destroy', $product) }}" data-confirm="Permanently delete '{{ $product->product_name }}'? This cannot be undone." data-confirm-label="Yes, delete" data-once>
+                        @csrf @method('DELETE')
+                        <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ $product->product_name }}">
+                            <i class="bi bi-trash" aria-hidden="true"></i> Delete
                         </button>
                     </form>
                 </td>
@@ -263,8 +269,14 @@
                     <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.packages.edit', $package) }}">Edit</a>
                     <form class="d-inline" method="POST" action="{{ route('packages.toggle', $package) }}">
                         @csrf @method('PATCH')
-                        <button class="btn btn-sm {{ $package->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">
+                        <button class="btn btn-sm {{ $package->is_available ? 'btn-outline-secondary' : 'btn-outline-success' }}">
                             {{ $package->is_available ? 'Deactivate' : 'Activate' }}
+                        </button>
+                    </form>
+                    <form class="d-inline" method="POST" action="{{ route('admin.packages.destroy', $package) }}" data-confirm="Permanently delete '{{ $package->package_name }}'? This cannot be undone." data-confirm-label="Yes, delete" data-once>
+                        @csrf @method('DELETE')
+                        <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ $package->package_name }}">
+                            <i class="bi bi-trash" aria-hidden="true"></i> Delete
                         </button>
                     </form>
                 </td>

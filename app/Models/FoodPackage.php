@@ -52,6 +52,11 @@ class FoodPackage extends Model
         return $this->hasMany(CateringBooking::class, 'package_id', 'package_id');
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'package_id', 'package_id');
+    }
+
     public function computePricePerPax(?string $drinkOption = 'Solo'): float
     {
         if ($this->pricing_type !== 'Per Pax') {

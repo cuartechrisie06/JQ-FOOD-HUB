@@ -32,10 +32,13 @@
 <tr>
 <td><img src="{{ $product->image_url }}" alt="" class="rounded-2" style="width:56px;height:42px;object-fit:cover">@unless($product->has_image)<div class="badge-status badge-warning mt-1"><i class="bi bi-camera" aria-hidden="true"></i> No photo</div>@endunless</td><td>{{ $product->product_name }}</td><td>{{ $product->category->category_name }}</td><td>₱{{ number_format($product->unit_price, 2) }}</td><td>{{ $product->stock_qty }}</td><td>{{ $product->lead_time_days }} day(s)</td>
 <td><span class="badge-status {{ $product->is_available ? 'badge-success' : 'badge-secondary' }}">{{ $product->is_available ? 'Active' : 'Deactivated' }}</span></td>
-<td class="text-end">
+<td class="text-end text-nowrap">
 <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.products.edit', $product) }}">Edit</a>
 <form class="d-inline" method="POST" action="{{ route('products.toggle', $product) }}">
-@csrf @method('PATCH')<button class="btn btn-sm {{ $product->is_available ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $product->is_available ? 'Deactivate' : 'Activate' }}</button>
+@csrf @method('PATCH')<button class="btn btn-sm {{ $product->is_available ? 'btn-outline-secondary' : 'btn-outline-success' }}">{{ $product->is_available ? 'Deactivate' : 'Activate' }}</button>
+</form>
+<form class="d-inline" method="POST" action="{{ route('admin.products.destroy', $product) }}" data-confirm="Permanently delete '{{ $product->product_name }}'? This cannot be undone." data-confirm-label="Yes, delete" data-once>
+@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ $product->product_name }}"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
 </form>
 </td>
 </tr>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FoodPackageRequest;
 use App\Models\FoodPackage;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -71,9 +72,30 @@ class FoodPackageController extends Controller
 
     public function destroy(FoodPackage $package): RedirectResponse
     {
-        $package->update(['is_available' => false]);
+        if ($package->orderItems()->exists() || $package->bookings()->exists()) {
+            return back()->with(
+                'error',
+                "Cannot delete \"{$package->package_name}\" because it is linked to existing orders or catering bookings. Deactivate it instead to hide it from customers."
+            );
+        }
 
-        return back()->with('status', 'Food package deactivated instead of deleted.');
+        $name = $package->package_name;
+        $imagePath = $package->image_path;
+
+        try {
+            $package->delete();
+        } catch (QueryException) {
+            return back()->with(
+                'error',
+                "Cannot delete \"{$name}\" because it is linked to existing orders or catering bookings. Deactivate it instead to hide it from customers."
+            );
+        }
+
+        if ($imagePath && ! str_starts_with($imagePath, 'http://') && ! str_starts_with($imagePath, 'https://')) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return back()->with('status', "Food package \"{$name}\" deleted.");
     }
 
     public function toggle(FoodPackage $package): RedirectResponse
