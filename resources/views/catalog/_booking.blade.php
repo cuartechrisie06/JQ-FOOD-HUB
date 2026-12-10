@@ -60,36 +60,46 @@
                 @csrf
                 <input type="hidden" name="package_id" value="{{ $pkg->package_id }}">
                 <div class="col-md-6">
-                    <label class="form-label" for="slot_date">Event date</label>
-                    <input class="form-control" type="date" id="slot_date" name="slot_date" min="{{ $earliestDate }}" max="{{ today()->addDays((int) config('jqfood.max_catering_advance_days', 365))->toDateString() }}" value="{{ old('slot_date') }}" required>
+                    <label class="form-label" for="slot_date">Event date <span class="text-danger">*</span></label>
+                    <input class="form-control @error('slot_date') is-invalid @enderror" type="date" id="slot_date" name="slot_date" min="{{ $earliestDate }}" max="{{ today()->addDays((int) config('jqfood.max_catering_advance_days', 365))->toDateString() }}" value="{{ old('slot_date') }}" required>
+                    @error('slot_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="event_time">Event time</label>
-                    <input class="form-control" type="time" id="event_time" name="event_time" value="{{ old('event_time') }}" required>
+                    <label class="form-label" for="event_time">Event time <span class="text-danger">*</span></label>
+                    <input class="form-control @error('event_time') is-invalid @enderror" type="time" id="event_time" name="event_time" value="{{ old('event_time') }}" required>
+                    @error('event_time')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="event_type">Event type</label>
-                    <input class="form-control" id="event_type" name="event_type" maxlength="50" list="event-types" value="{{ old('event_type') }}" placeholder="Birthday, Corporate Meeting, Reunion, etc." required>
+                    <label class="form-label" for="event_type">Event type <span class="text-danger">*</span></label>
+                    <input class="form-control @error('event_type') is-invalid @enderror" id="event_type" name="event_type" maxlength="50" list="event-types" value="{{ old('event_type') }}" placeholder="Birthday, Corporate Meeting, Reunion, etc." required>
                     <datalist id="event-types"><option value="Birthday"><option value="Corporate Meeting"><option value="Family Reunion"><option value="Wedding"><option value="Christening"><option value="Graduation"></datalist>
+                    @error('event_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="guest_count">Number of guests</label>
-                    <input class="form-control" type="number" id="guest_count" name="guest_count" min="{{ $pkg->min_pax ?? 1 }}" @if($pkg->max_pax) max="{{ $pkg->max_pax }}" @endif value="{{ old('guest_count') }}" placeholder="e.g. 50" required>
+                    <label class="form-label" for="guest_count">Number of guests <span class="text-danger">*</span></label>
+                    <input class="form-control @error('guest_count') is-invalid @enderror" type="number" id="guest_count" name="guest_count" min="{{ $pkg->min_pax ?? 1 }}" @if($pkg->max_pax) max="{{ $pkg->max_pax }}" @endif value="{{ old('guest_count') }}" placeholder="e.g. 50" required>
+                    @error('guest_count')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     <div class="form-text" id="package-range-hint" role="status">{{ $paxLabel }}</div>
                 </div>
                 @if($perPax)
                     <div class="col-md-6" id="drink-option-container">
                         <label class="form-label" for="drink_option">Drink option</label>
-                        <select class="form-select" id="drink_option" name="drink_option">
+                        <select class="form-select @error('drink_option') is-invalid @enderror" id="drink_option" name="drink_option">
                             <option value="Solo" @selected(old('drink_option', 'Solo') === 'Solo')>Solo (no drinks)</option>
-                            <option value="Bottled Water" @selected(old('drink_option') === 'Bottled Water')>With bottled water</option>
-                            <option value="Softdrinks" @selected(old('drink_option') === 'Softdrinks')>With softdrinks</option>
+                            @if($pkg->price_with_water !== null)
+                                <option value="Bottled Water" @selected(old('drink_option') === 'Bottled Water')>With bottled water</option>
+                            @endif
+                            @if($pkg->price_with_softdrinks !== null)
+                                <option value="Softdrinks" @selected(old('drink_option') === 'Softdrinks')>With softdrinks</option>
+                            @endif
                         </select>
+                        @error('drink_option')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 @endif
                 <div class="col-12">
-                    <label class="form-label" for="event_location">Event venue / address</label>
-                    <input class="form-control" id="event_location" name="event_location" maxlength="255" value="{{ old('event_location') }}" placeholder="Full address or venue hall in Tagum City" required>
+                    <label class="form-label" for="event_location">Event venue / address <span class="text-danger">*</span></label>
+                    <input class="form-control @error('event_location') is-invalid @enderror" id="event_location" name="event_location" maxlength="255" value="{{ old('event_location') }}" placeholder="Full address or venue hall in Tagum City" required>
+                    @error('event_location')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 @if($pkg->freebie)
                     <div class="col-12" id="package-freebie-container">
@@ -101,7 +111,8 @@
                 @endif
                 <div class="col-12">
                     <label class="form-label" for="special_requests">Special requests <span class="text-muted fw-normal">(optional)</span></label>
-                    <textarea class="form-control" id="special_requests" name="special_requests" rows="3" placeholder="Allergies, extra tables, schedule notes...">{{ old('special_requests') }}</textarea>
+                    <textarea class="form-control @error('special_requests') is-invalid @enderror" id="special_requests" name="special_requests" rows="3" placeholder="Allergies, extra tables, schedule notes...">{{ old('special_requests') }}</textarea>
+                    @error('special_requests')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12" id="booking-cost-breakdown" style="display: none;">
                     <div class="card bg-light border p-3"><div class="row align-items-center">
@@ -144,9 +155,12 @@
                     const choice = drink ? drink.value : 'Solo';
                     const unit = choice === 'Bottled Water' ? water : (choice === 'Softdrinks' ? soft : price);
                     if (drink) {
-                        drink.querySelector('option[value="Solo"]').textContent = 'Solo (no drinks) — ' + peso(price) + '/pax';
-                        drink.querySelector('option[value="Bottled Water"]').textContent = 'With bottled water — ' + peso(water) + '/pax';
-                        drink.querySelector('option[value="Softdrinks"]').textContent = 'With softdrinks — ' + peso(soft) + '/pax';
+                        const soloOpt = drink.querySelector('option[value="Solo"]');
+                        const waterOpt = drink.querySelector('option[value="Bottled Water"]');
+                        const softOpt = drink.querySelector('option[value="Softdrinks"]');
+                        if (soloOpt) soloOpt.textContent = 'Solo (no drinks) — ' + peso(price) + '/pax';
+                        if (waterOpt) waterOpt.textContent = 'With bottled water — ' + peso(water) + '/pax';
+                        if (softOpt) softOpt.textContent = 'With softdrinks — ' + peso(soft) + '/pax';
                     }
                     total = count * unit;
                     note = count > 0 ? count + ' guests × ' + peso(unit) + ' (' + choice + ')' : peso(unit) + ' per person';

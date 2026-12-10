@@ -22,7 +22,7 @@
                         <tr>
                             <td>
                                 <div class="fw-semibold text-dark">{{ $booking->calendar->slot_date->format('M j, Y') }}</div>
-                                <div class="small text-muted">{{ $booking->event_type }} &middot; {{ substr($booking->event_time, 0, 5) }}</div>
+                                <div class="small text-muted">{{ $booking->event_type }} &middot; {{ \Illuminate\Support\Carbon::parse($booking->event_time)->format('g:i A') }}</div>
                             </td>
                             <td>
                                 <div class="fw-semibold text-dark">{{ $booking->foodPackage->package_name }}</div>
@@ -94,7 +94,7 @@
                             </td>
                             <td>
                                 <div class="fw-semibold text-dark">{{ $order->calendar->slot_date->format('M j, Y') }}</div>
-                                <div class="small text-muted">{{ $order->fulfillment_time ? substr($order->fulfillment_time, 0, 5) : '' }}</div>
+                                <div class="small text-muted">{{ $order->fulfillment_time ? \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') : '' }}</div>
                             </td>
                             <td>
                                 <span class="badge bg-light text-dark border px-2 py-1">

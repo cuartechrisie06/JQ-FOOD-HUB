@@ -218,29 +218,21 @@ function initCheckout() {
 }
 
 /* ------------------------------------------------------------------
- * Catering: live guest range for the chosen package.
+ * Admin package form: show Per-Pax drink tier prices only for Per Pax.
  * ------------------------------------------------------------------ */
-function initPackageRange() {
-    const select = document.querySelector('[data-package-select]');
-    const guests = document.getElementById('guest_count');
-    const hint = document.getElementById('package-range-hint');
-    if (!select || !guests || !hint) return;
+function initAdminPackageForm() {
+    const pricingSelect = document.querySelector('[data-package-pricing-type]');
+    const perPaxFields = document.querySelectorAll('[data-per-pax-field]');
+    if (!pricingSelect || !perPaxFields.length) return;
 
     const update = () => {
-        const option = select.selectedOptions[0];
-        const min = option?.dataset.min;
-        const max = option?.dataset.max;
-        if (min && max) {
-            guests.min = min;
-            guests.max = max;
-            hint.textContent = `This package serves ${min}–${max} guests.`;
-        } else {
-            guests.min = 1;
-            guests.removeAttribute('max');
-            hint.textContent = 'Pick a package to see its guest capacity.';
-        }
+        const isPerPax = pricingSelect.value === 'Per Pax';
+        perPaxFields.forEach((el) => {
+            el.hidden = !isPerPax;
+        });
     };
-    select.addEventListener('change', update);
+
+    pricingSelect.addEventListener('change', update);
     update();
 }
 
@@ -281,6 +273,7 @@ function initSalesChart() {
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             scales: { y: { beginAtZero: true } },
         },
     });
@@ -691,7 +684,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCooldownButtons();
     initCheckout();
     initCustomerProfileForms();
-    initPackageRange();
+    initAdminPackageForm();
     initPaymentForms();
     initAdminPaymentModals();
     initSalesChart();

@@ -2,4 +2,4 @@
 @section('title', 'Page not found')
 @section('code', '404')
 @section('heading', 'Page not found')
-@section('message', 'The page you are looking for may have moved or no longer exists. Let's get you back to something delicious.')
+@section('message', "The page you are looking for may have moved or no longer exists. Let's get you back to something delicious.")

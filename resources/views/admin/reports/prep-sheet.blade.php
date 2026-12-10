@@ -5,15 +5,15 @@
     @media print {
         .admin-sidebar, .admin-topbar, .no-print { display: none !important; }
         .admin-main { width: 100% !important; }
-        .admin-main > .p-4 { padding: 0 !important; }
+        .admin-main > main { padding: 0 !important; }
     }
 </style>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h3 mb-0">Daily Prep Sheet</h1>
-    <div class="d-flex gap-2 no-print">
-        <button class="btn btn-outline-dark" onclick="window.print()">Print</button>
-        <a class="btn btn-outline-danger" href="{{ route('admin.prep-sheet.pdf', ['date' => $date->toDateString()]) }}">Export PDF</a>
-        <a class="btn btn-outline-success" href="{{ route('admin.prep-sheet.csv', ['date' => $date->toDateString()]) }}">Export CSV</a>
+    <h1 class="h3 fw-bold mb-0">Daily Prep Sheet</h1>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <button class="btn btn-sm btn-outline-dark" type="button" onclick="window.print()"><i class="bi bi-printer me-1" aria-hidden="true"></i>Print</button>
+        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.prep-sheet.pdf', ['date' => $date->toDateString()]) }}"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Export PDF</a>
+        <a class="btn btn-sm btn-outline-success" href="{{ route('admin.prep-sheet.csv', ['date' => $date->toDateString()]) }}"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>Export CSV</a>
     </div>
 </div>
 <form class="row g-2 align-items-end mb-4 no-print" method="GET" action="{{ route('admin.prep-sheet') }}">

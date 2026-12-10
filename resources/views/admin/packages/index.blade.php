@@ -6,7 +6,7 @@
 <a class="btn btn-jq" href="{{ route('admin.packages.create') }}">Add Package</a>
 </div>
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
-<thead><tr><th>Package</th><th>Event</th><th>Price</th><th>Pax</th><th>Available</th><th></th></tr></thead>
+<thead><tr><th>Package</th><th>Event</th><th>Price</th><th>Pax</th><th>Available</th><th class="text-end">Actions</th></tr></thead>
 <tbody>
 @forelse($packages as $package)
 <tr><td>{{ $package->package_name }}</td><td>{{ $package->event_type }}</td><td>₱{{ number_format($package->price, 2) }}</td><td>{{ ($package->min_pax && $package->max_pax) ? "{$package->min_pax}-{$package->max_pax}" : ($package->min_pax ? "Min {$package->min_pax}" : '—') }}</td>
@@ -21,5 +21,5 @@
 @endforelse
 </tbody>
 </table></div></div>
-<div class="mt-4">{{ $packages->links() }}</div>
+<div class="mt-4 d-flex justify-content-center">{{ $packages->links() }}</div>
 @endsection

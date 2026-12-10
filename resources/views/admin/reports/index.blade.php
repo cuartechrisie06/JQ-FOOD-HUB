@@ -110,23 +110,25 @@
 
 <div class="card mb-4"><div class="card-body">
     <h2 class="h5 fw-bold mb-3">Verified Sales by Date</h2>
-    <canvas id="sales-chart" data-labels="{{ json_encode($chartLabels) }}" data-values="{{ json_encode($chartValues) }}" aria-label="Verified sales for report period" role="img"></canvas>
+    <div style="position: relative; height: 280px;">
+        <canvas id="sales-chart" data-labels="{{ json_encode($chartLabels) }}" data-values="{{ json_encode($chartValues) }}" aria-label="Verified sales for report period" role="img"></canvas>
+    </div>
 </div></div>
 
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card h-100"><div class="card-body">
             <h2 class="h5 fw-bold mb-3">Orders by Status</h2>
-            <div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Status</th><th>Orders</th></tr></thead><tbody>
-            @foreach($statusCounts as $status => $count)<tr><td>{{ $status }}</td><td>{{ $count }}</td></tr>@endforeach
+            <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th>Status</th><th class="text-end">Orders</th></tr></thead><tbody>
+            @foreach($statusCounts as $status => $count)<tr><td class="fw-semibold">{{ $status }}</td><td class="text-end">{{ $count }}</td></tr>@endforeach
             </tbody></table></div>
         </div></div>
     </div>
     <div class="col-lg-7">
         <div class="card h-100"><div class="card-body">
             <h2 class="h5 fw-bold mb-3">Best-Selling Products</h2>
-            <div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Product</th><th>Quantity sold</th></tr></thead><tbody>
-            @forelse($bestSellers as $product)<tr><td>{{ $product->product_name }}</td><td>{{ $product->quantity_sold }}</td></tr>
+            <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0"><thead><tr><th>Product</th><th class="text-end">Quantity sold</th></tr></thead><tbody>
+            @forelse($bestSellers as $product)<tr><td class="fw-semibold">{{ $product->product_name }}</td><td class="text-end fw-bold">{{ $product->quantity_sold }}</td></tr>
             @empty<tr><td colspan="2" class="text-center text-muted py-3">No product sales in this period.</td></tr>@endforelse
             </tbody></table></div>
         </div></div>

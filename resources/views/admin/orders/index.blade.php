@@ -93,7 +93,7 @@
                             <div class="small text-muted">{{ $booking->user->phone }}</div>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark text-nowrap">{{ $booking->calendar->slot_date->format('M j, Y') }} &middot; {{ substr($booking->event_time, 0, 5) }}</div>
+                            <div class="fw-semibold text-dark text-nowrap">{{ $booking->calendar->slot_date->format('M j, Y') }} &middot; {{ \Illuminate\Support\Carbon::parse($booking->event_time)->format('g:i A') }}</div>
                             <div class="small text-muted">{{ $booking->event_type }} &middot; {{ $booking->guest_count }} pax</div>
                             <div class="small text-muted">{{ $booking->event_location }}</div>
                         </td>
@@ -119,11 +119,11 @@
                             <div class="d-inline-flex gap-1">
                                 <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.catering-bookings.show', $booking) }}">Details</a>
                                 @if($booking->status === 'Pending' && ! $booking->order_id)
-                                    <form method="POST" action="{{ route('admin.catering-bookings.confirm', $booking) }}">
+                                    <form method="POST" action="{{ route('admin.catering-bookings.confirm', $booking) }}" data-confirm="Approve this catering request and create its order?" data-confirm-label="Yes, approve" data-once>
                                         @csrf @method('PATCH')
                                         <button class="btn btn-sm btn-jq" type="submit">Approve</button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.catering-bookings.reject', $booking) }}" data-confirm="Reject this catering request? The date will be released." data-confirm-label="Yes, reject">
+                                    <form method="POST" action="{{ route('admin.catering-bookings.reject', $booking) }}" data-confirm="Reject this catering request? The date will be released." data-confirm-label="Yes, reject" data-once>
                                         @csrf @method('PATCH')
                                         <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
                                     </form>
@@ -165,11 +165,11 @@
         <div class="card-body p-3 p-md-4">
             <form method="GET" action="{{ route('admin.orders.index') }}" data-autosubmit role="search">
                 <div class="row g-3 align-items-end">
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="filter-date">Fulfillment date</label>
                         <input class="form-control" type="date" id="filter-date" name="date" value="{{ request('date') }}">
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="filter-type">Order type</label>
                         <select class="form-select" id="filter-type" name="type">
                             <option value="">All types</option>
@@ -178,7 +178,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="filter-status">Order status</label>
                         <select class="form-select" id="filter-status" name="status">
                             <option value="">All statuses</option>
@@ -187,7 +187,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="filter-payment">Payment</label>
                         <select class="form-select" id="filter-payment" name="payment">
                             <option value="">Any payment</option>
@@ -196,7 +196,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="filter-method">Method</label>
                         <select class="form-select" id="filter-method" name="method">
                             <option value="">Pickup &amp; Delivery</option>
@@ -204,7 +204,7 @@
                             <option value="Delivery" @selected(request('method') === 'Delivery')>Delivery</option>
                         </select>
                     </div>
-                    <div class="col-sm-6 col-lg-2">
+                    <div class="col-sm-6 col-md-4 col-xxl-2">
                         <label class="form-label" for="search">Search</label>
                         <div class="input-group">
                             <input class="form-control" type="search" id="search" name="search" value="{{ request('search') }}" placeholder="JQ-0001 or name">
@@ -269,7 +269,7 @@
                             <div class="small text-muted">{{ $order->user->email }}</div>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark text-nowrap">{{ $order->calendar->slot_date->format('M j, Y') }}@if($order->fulfillment_time) <span class="fw-normal text-muted">&middot; {{ substr($order->fulfillment_time, 0, 5) }}</span>@endif</div>
+                            <div class="fw-semibold text-dark text-nowrap">{{ $order->calendar->slot_date->format('M j, Y') }}@if($order->fulfillment_time) <span class="fw-normal text-muted">&middot; {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}</span>@endif</div>
                             <div class="small text-muted"><i class="bi {{ $order->fulfillment_method === 'Delivery' ? 'bi-truck' : 'bi-shop' }} me-1" aria-hidden="true"></i>{{ $order->fulfillment_method }}</div>
                         </td>
                         <td class="fw-bold text-danger text-nowrap">
@@ -315,7 +315,7 @@
                                                         data-proof-title="Payment Proof &mdash; {{ $ref }} ({{ $pendingPayment->payment_type }})">
                                                     <i class="bi bi-eye" aria-hidden="true"></i> Preview proof
                                                 </button>
-                                                <a class="small text-muted" href="{{ route('payments.proof.show', $pendingPayment) }}" target="_blank" rel="noopener" title="Open in new tab">
+                                                <a class="small text-muted" href="{{ route('payments.proof.show', $pendingPayment) }}" target="_blank" rel="noopener" title="Open in new tab" aria-label="Open payment proof in new tab">
                                                     <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                                                 </a>
                                             </div>
@@ -323,7 +323,7 @@
                                             <div class="text-muted fst-italic">No proof uploaded yet</div>
                                         @endif
                                         <div class="d-flex gap-1 mt-2">
-                                            <form method="POST" action="{{ route('admin.payments.verify', $pendingPayment) }}">
+                                            <form method="POST" action="{{ route('admin.payments.verify', $pendingPayment) }}" data-once>
                                                 @csrf @method('PATCH')
                                                 <button class="btn btn-sm btn-jq" type="submit" @disabled($pendingPayment->payment_method !== 'Cash' && ! $pendingPayment->proof_image)>Verify</button>
                                             </form>
@@ -343,7 +343,7 @@
                         <td>@include('partials.status-badge', ['status' => $order->status])</td>
                         <td>
                             @if($allowed->isNotEmpty())
-                                <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-flex flex-wrap gap-2">
+                                <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-flex flex-wrap gap-2" data-once>
                                     @csrf @method('PATCH')
                                     @foreach($forward as $index => $status)
                                         <button class="btn btn-sm {{ $index === 0 ? 'btn-jq' : 'btn-outline-dark' }}" type="submit" name="status" value="{{ $status }}">
@@ -380,51 +380,7 @@
         {{ $orders->links() }}
     </div>
 
-    {{-- Proof of Payment Preview Modal --}}
-    <div class="modal fade" id="proofPreviewModal" tabindex="-1" aria-labelledby="proofPreviewModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2 class="modal-title h5 fw-bold" id="proofPreviewModalTitle">Payment Proof</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-center bg-light">
-                    <img id="proofPreviewImage" src="" alt="Uploaded payment proof" class="img-fluid rounded shadow-sm" style="max-height: 70vh;">
-                </div>
-                <div class="modal-footer">
-                    <a id="proofPreviewOpenLink" href="#" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm">
-                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i> Open Full Size
-                    </a>
-                    <button type="button" class="btn btn-jq btn-sm" data-bs-dismiss="modal">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Reject Payment with Reason Modal --}}
-    <div class="modal fade" id="rejectPaymentModal" tabindex="-1" aria-labelledby="rejectPaymentModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form method="POST" id="rejectPaymentForm" action="">
-                    @csrf @method('PATCH')
-                    <div class="modal-header">
-                        <h2 class="modal-title h5 fw-bold" id="rejectPaymentModalTitle">Reject Payment</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="small text-muted mb-3">Rejecting <strong id="rejectPaymentLabel">this payment</strong> will notify the customer so they can upload a new proof.</p>
-                        <label class="form-label" for="rejection_reason">Rejection reason <span class="text-danger">*</span></label>
-                        <textarea class="form-control" id="rejection_reason" name="rejection_reason" rows="3" maxlength="500" required placeholder="e.g., Blurry receipt image, reference number does not match, or incorrect amount sent."></textarea>
-                        <div class="form-text">This reason will be shown to the customer on their order page.</div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger">Reject Payment</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    @include('admin.orders._payment-modals')
 @endif
 
 @endsection

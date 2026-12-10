@@ -39,31 +39,34 @@
 
                 <div class="nav-header">Operations</div>
                 @php($pendingCateringCount = \App\Models\CateringBooking::where('status', 'Pending')->whereNull('order_id')->count())
-                <a class="nav-item-link {{ request()->routeIs('admin.orders.*', 'admin.catering-bookings.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.orders.*', 'admin.catering-bookings.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}" @if(request()->routeIs('admin.orders.*', 'admin.catering-bookings.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-receipt" aria-hidden="true"></i> Orders</span>
                     @if($pendingCateringCount > 0)
                         <span class="badge bg-warning text-dark rounded-pill px-2" title="{{ $pendingCateringCount }} pending catering request(s)">{{ $pendingCateringCount }}<span class="visually-hidden"> pending catering requests</span></span>
                     @endif
                 </a>
-                <a class="nav-item-link {{ request()->routeIs('admin.prep-sheet*') ? 'active' : '' }}" href="{{ route('admin.prep-sheet') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.prep-sheet*') ? 'active' : '' }}" href="{{ route('admin.prep-sheet') }}" @if(request()->routeIs('admin.prep-sheet*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-card-checklist" aria-hidden="true"></i> Daily Prep Sheet</span>
                 </a>
-                <a class="nav-item-link {{ request()->routeIs('admin.availability.*') ? 'active' : '' }}" href="{{ route('admin.availability.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.availability.*') ? 'active' : '' }}" href="{{ route('admin.availability.index') }}" @if(request()->routeIs('admin.availability.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-calendar-week" aria-hidden="true"></i> Order Calendar</span>
                 </a>
                 <div class="nav-header">Store Catalog</div>
-                <a class="nav-item-link {{ request()->routeIs('admin.menu.*', 'admin.products.*', 'admin.packages.*', 'admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.menu.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.menu.*', 'admin.products.*', 'admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.menu.index') }}" @if(request()->routeIs('admin.menu.*', 'admin.products.*', 'admin.packages.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-journal-richtext" aria-hidden="true"></i> Menu</span>
+                </a>
+                <a class="nav-item-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}" @if(request()->routeIs('admin.categories.*')) aria-current="page" @endif>
+                    <span class="link-inner"><i class="bi bi-tags" aria-hidden="true"></i> Categories</span>
                 </a>
 
                 <div class="nav-header">Reports &amp; Feedback</div>
-                <a class="nav-item-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}" @if(request()->routeIs('admin.reports.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-graph-up" aria-hidden="true"></i> Sales Reports</span>
                 </a>
-                <a class="nav-item-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}" @if(request()->routeIs('admin.reviews.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-chat-left-heart" aria-hidden="true"></i> Reviews</span>
                 </a>
-                <a class="nav-item-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</span>
                     @php($unreadCount = auth()->user()->notifications()->where('is_read', false)->count())
                     @if($unreadCount > 0)
@@ -73,13 +76,13 @@
 
                 @if(auth()->user()->role->role_name === 'Owner')
                     <div class="nav-header">Administration</div>
-                    <a class="nav-item-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                    <a class="nav-item-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}" @if(request()->routeIs('admin.users.*')) aria-current="page" @endif>
                         <span class="link-inner"><i class="bi bi-people" aria-hidden="true"></i> Staff &amp; Users</span>
                     </a>
                 @else
                     <div class="nav-header">Account</div>
                 @endif
-                <a class="nav-item-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.edit') }}">
+                <a class="nav-item-link {{ request()->routeIs('admin.security.*') ? 'active' : '' }}" href="{{ route('admin.security.edit') }}" @if(request()->routeIs('admin.security.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-shield-lock" aria-hidden="true"></i> Account Security</span>
                 </a>
 

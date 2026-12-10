@@ -48,23 +48,27 @@
                             @endif
                         </div>
 
-                        <form method="POST" action="{{ route('cart.update', $p) }}" data-qty-autosubmit>
-                            @csrf @method('PATCH')
-                            <label class="visually-hidden" for="qty-{{ $p->product_id }}">Quantity for {{ $p->product_name }}</label>
-                            @include('partials.qty-stepper', ['id' => 'qty-'.$p->product_id, 'value' => $item['quantity'], 'max' => max(1, (int) $p->stock_qty)])
-                            <noscript><button class="btn btn-sm btn-outline-secondary ms-1" type="submit">Update</button></noscript>
-                        </form>
+                        <div class="d-flex align-items-center gap-3 ms-auto flex-wrap justify-content-between justify-content-sm-end w-100 w-sm-auto pt-2 pt-sm-0 border-top border-sm-0">
+                            <form method="POST" action="{{ route('cart.update', $p) }}" data-qty-autosubmit>
+                                @csrf @method('PATCH')
+                                <label class="visually-hidden" for="qty-{{ $p->product_id }}">Quantity for {{ $p->product_name }}</label>
+                                @include('partials.qty-stepper', ['id' => 'qty-'.$p->product_id, 'value' => $item['quantity'], 'max' => max(1, (int) $p->stock_qty)])
+                                <noscript><button class="btn btn-sm btn-outline-secondary ms-1" type="submit">Update</button></noscript>
+                            </form>
 
-                        <div class="fw-extrabold text-danger text-nowrap ms-auto" style="min-width: 96px; text-align: right;">
-                            ₱{{ number_format($item['subtotal'], 2) }}
+                            <div class="d-flex align-items-center gap-2 ms-auto ms-sm-0">
+                                <div class="fw-extrabold text-danger text-nowrap text-end" style="min-width: 88px;">
+                                    ₱{{ number_format($item['subtotal'], 2) }}
+                                </div>
+
+                                <form method="POST" action="{{ route('cart.destroy', $p) }}" data-once>
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove {{ $p->product_name }} from cart" title="Remove item">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-
-                        <form method="POST" action="{{ route('cart.destroy', $p) }}">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove {{ $p->product_name }} from cart" title="Remove item">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
-                            </button>
-                        </form>
                     </div>
                 @endforeach
             </div>
@@ -75,7 +79,7 @@
         </div>
 
         <div class="col-lg-4">
-            <div class="card p-4 sticky-top" style="top: 100px;">
+            <div class="card p-4 sticky-panel">
                 <h2 class="h5 fw-bold text-dark mb-3">Order Summary</h2>
 
                 <div class="d-flex justify-content-between mb-2 small text-secondary">

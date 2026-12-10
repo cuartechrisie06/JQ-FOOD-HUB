@@ -26,7 +26,7 @@
 </div></div>
 
 <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
-<thead><tr><th>Photo</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Lead Time</th><th>Available</th><th></th></tr></thead>
+<thead><tr><th>Photo</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Lead Time</th><th>Available</th><th class="text-end">Actions</th></tr></thead>
 <tbody>
 @forelse($products as $product)
 <tr>
@@ -47,5 +47,5 @@
 @endforelse
 </tbody>
 </table></div></div>
-<div class="mt-4">{{ $products->links() }}</div>
+<div class="mt-4 d-flex justify-content-center">{{ $products->links() }}</div>
 @endsection

@@ -7,7 +7,7 @@
         <h1 class="h3 fw-bold text-dark mb-1">Executive Dashboard</h1>
         <p class="text-muted small mb-0">Daily operations overview, verified sales, and pending customer orders.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('admin.orders.index') }}" class="btn btn-sm btn-jq">
             <i class="bi bi-receipt me-1" aria-hidden="true"></i> Manage All Orders
         </a>
@@ -118,7 +118,7 @@
                 <i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Weekly Trend
             </span>
         </div>
-        <div style="max-height: 320px;">
+        <div style="position: relative; height: 280px;">
             <canvas id="sales-chart" data-labels="{{ json_encode($chartLabels) }}" data-values="{{ json_encode($chartValues) }}" aria-label="Sales for the last seven days" role="img"></canvas>
         </div>
     </div>
@@ -162,7 +162,7 @@
                         <div>
                             <div class="fw-semibold text-dark">
                                 {{ $eventOrder->calendar->slot_date->format('D, M j') }}
-                                @if($eventOrder->fulfillment_time)&middot; {{ substr($eventOrder->fulfillment_time, 0, 5) }}@endif
+                                @if($eventOrder->fulfillment_time)&middot; {{ \Illuminate\Support\Carbon::parse($eventOrder->fulfillment_time)->format('g:i A') }}@endif
                             </div>
                             <div class="small text-muted">
                                 {{ $eventOrder->user->full_name }} &middot; {{ $eventOrder->order_type }}

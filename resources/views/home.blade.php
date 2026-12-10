@@ -102,9 +102,9 @@
             <p class="text-muted small mb-0">Check back soon for freshly rolled batches.</p>
         </div>
     @else
-        <div class="row g-4">
+        <div class="row g-3 g-md-4">
             @foreach($bestSellers as $product)
-                <div class="col-6 col-md-4 col-lg-3">
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
                     @include('catalog.card', ['product' => $product])
                 </div>
             @endforeach

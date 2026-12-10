@@ -34,7 +34,9 @@
 @foreach($order->payments as $payment)
     @php
         $canSubmit = ! $orderClosed && in_array($payment->status, ['Pending', 'Rejected'], true);
-        $selectedMethod = old('payment_method', $payment->payment_method);
+        $isSubmittedPayment = (string) old('submitted_payment_id') === (string) $payment->payment_id
+            || (old('submitted_payment_id') === null && $loop->first);
+        $selectedMethod = $isSubmittedPayment ? old('payment_method', $payment->payment_method) : $payment->payment_method;
         $hasProof = (bool) $payment->proof_image;
     @endphp
     <div class="card mb-4" id="payment-{{ $payment->payment_id }}">
@@ -107,7 +109,8 @@
                         <div class="col-lg-7">
                             <form method="POST" action="{{ route('payments.proof', [$order, $payment]) }}" enctype="multipart/form-data" data-once data-payment-form>
                                 @csrf
-                                @if($errors->hasAny(['payment_method', 'reference_no', 'proof_image', 'payment']))
+                                <input type="hidden" name="submitted_payment_id" value="{{ $payment->payment_id }}">
+                                @if($isSubmittedPayment && $errors->hasAny(['payment_method', 'reference_no', 'proof_image', 'payment']))
                                     <div class="alert alert-danger py-2 small" role="alert">
                                         <ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                                     </div>
@@ -115,19 +118,22 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label" for="payment_method_{{ $payment->payment_id }}">Payment method</label>
-                                        <select class="form-select" id="payment_method_{{ $payment->payment_id }}" name="payment_method" data-pay-method>
+                                        <select class="form-select @if($isSubmittedPayment && $errors->has('payment_method')) is-invalid @endif" id="payment_method_{{ $payment->payment_id }}" name="payment_method" data-pay-method>
                                             @foreach(['Cash' => 'Cash', 'E-Wallet' => ($pay['ewallet_name'] ?? 'E-Wallet'), 'Bank Transfer' => 'Bank Transfer'] as $value => $label)
                                                 <option value="{{ $value }}" @selected($selectedMethod === $value)>{{ $label }}</option>
                                             @endforeach
                                         </select>
+                                        @if($isSubmittedPayment && $errors->has('payment_method'))<div class="invalid-feedback">{{ $errors->first('payment_method') }}</div>@endif
                                     </div>
                                     <div class="col-md-6" data-pay-online @if($selectedMethod === 'Cash') hidden @endif>
                                         <label class="form-label" for="reference_no_{{ $payment->payment_id }}">Reference no. <span class="text-muted fw-normal">(optional)</span></label>
-                                        <input class="form-control" id="reference_no_{{ $payment->payment_id }}" name="reference_no" maxlength="50" value="{{ old('reference_no', $payment->reference_no) }}" placeholder="e.g. 1234 567 890">
+                                        <input class="form-control @if($isSubmittedPayment && $errors->has('reference_no')) is-invalid @endif" id="reference_no_{{ $payment->payment_id }}" name="reference_no" maxlength="50" value="{{ $isSubmittedPayment ? old('reference_no', $payment->reference_no) : $payment->reference_no }}" placeholder="e.g. 1234 567 890">
+                                        @if($isSubmittedPayment && $errors->has('reference_no'))<div class="invalid-feedback">{{ $errors->first('reference_no') }}</div>@endif
                                     </div>
                                     <div class="col-12" data-pay-online @if($selectedMethod === 'Cash') hidden @endif>
                                         <label class="form-label" for="proof_image_{{ $payment->payment_id }}">Proof of payment</label>
-                                        <input class="form-control" type="file" id="proof_image_{{ $payment->payment_id }}" name="proof_image" accept="image/png,image/jpeg,image/webp">
+                                        <input class="form-control @if($isSubmittedPayment && $errors->has('proof_image')) is-invalid @endif" type="file" id="proof_image_{{ $payment->payment_id }}" name="proof_image" accept="image/png,image/jpeg,image/webp">
+                                        @if($isSubmittedPayment && $errors->has('proof_image'))<div class="invalid-feedback">{{ $errors->first('proof_image') }}</div>@endif
                                         <div class="form-text">Screenshot or photo of your receipt (JPG, PNG or WEBP, up to 4 MB).</div>
                                         @if($hasProof)
                                             <a class="small d-inline-block mt-2" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> View current proof</a>

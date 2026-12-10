@@ -230,7 +230,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label" for="email_current_password">Current Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <input id="email_current_password"
                                    type="password"
                                    class="form-control @error('current_password') is-invalid @enderror"
@@ -282,7 +282,7 @@
 
                     <div class="col-12">
                         <label class="form-label" for="pw_current_password">Current Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <input id="pw_current_password"
                                    type="password"
                                    class="form-control @if($errors->passwordUpdate->has('current_password')) is-invalid @endif"
@@ -304,7 +304,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label" for="new_password">New Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <input id="new_password"
                                    type="password"
                                    class="form-control @if($errors->passwordUpdate->has('password')) is-invalid @endif"

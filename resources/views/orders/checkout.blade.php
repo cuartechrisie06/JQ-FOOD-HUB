@@ -48,21 +48,23 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label" for="fulfillment_method">Fulfillment Method</label>
-                        <select class="form-select" name="fulfillment_method" id="fulfillment_method" data-fulfillment required>
+                        <label class="form-label" for="fulfillment_method">Fulfillment Method <span class="text-danger">*</span></label>
+                        <select class="form-select @error('fulfillment_method') is-invalid @enderror" name="fulfillment_method" id="fulfillment_method" data-fulfillment required>
                             <option value="Pickup" @selected($selectedMethod === 'Pickup')>Pickup at Store</option>
                             <option value="Delivery" @selected($selectedMethod === 'Delivery')>Delivery to Address</option>
                         </select>
+                        @error('fulfillment_method')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label" for="fulfillment_date">Fulfillment Date</label>
-                        <input class="form-control" type="date" name="fulfillment_date" id="fulfillment_date" min="{{ $minimumDate }}" max="{{ $maximumDate }}" value="{{ old('fulfillment_date') }}" required aria-describedby="date-help">
+                        <label class="form-label" for="fulfillment_date">Fulfillment Date <span class="text-danger">*</span></label>
+                        <input class="form-control @error('fulfillment_date') is-invalid @enderror" type="date" name="fulfillment_date" id="fulfillment_date" min="{{ $minimumDate }}" max="{{ $maximumDate }}" value="{{ old('fulfillment_date') }}" required aria-describedby="date-help">
+                        @error('fulfillment_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="form-text" id="date-help"><i class="bi bi-info-circle" aria-hidden="true"></i> Earliest available: <strong>{{ $earliest->format('D, M j, Y') }}</strong></div>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label" for="fulfillment_time">Preferred Time</label>
+                        <label class="form-label" for="fulfillment_time">Preferred Time <span class="text-danger">*</span></label>
                         <select class="form-select @error('fulfillment_time') is-invalid @enderror"
                                 name="fulfillment_time"
                                 id="fulfillment_time"
@@ -76,6 +78,7 @@
                                 <option value="{{ $value }}" @selected(old('fulfillment_time') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
+                        @error('fulfillment_time')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="form-text" id="time-help">Store hours: Mon&ndash;Sat, 8:00 AM &ndash; 6:00 PM.</div>
                         <div class="form-text text-danger fw-semibold" id="time-closed-notice" hidden>
                             No remaining time slots for today. Please choose another fulfillment date.
@@ -83,14 +86,16 @@
                     </div>
 
                     <div class="col-12" data-delivery-fields @if($selectedMethod !== 'Delivery') hidden @endif>
-                        <label class="form-label" for="delivery_address">Delivery Address</label>
-                        <input class="form-control" name="delivery_address" id="delivery_address" maxlength="255" value="{{ old('delivery_address', $defaultAddress) }}" placeholder="House/Unit #, Street, Barangay, Tagum City" autocomplete="street-address">
+                        <label class="form-label" for="delivery_address">Delivery Address <span class="text-danger">*</span></label>
+                        <input class="form-control @error('delivery_address') is-invalid @enderror" name="delivery_address" id="delivery_address" maxlength="255" value="{{ old('delivery_address', $defaultAddress) }}" placeholder="House/Unit #, Street, Barangay, Tagum City" autocomplete="street-address">
+                        @error('delivery_address')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="form-text">Where should we bring your order?</div>
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label" for="notes">Special Instructions or Notes (optional)</label>
-                        <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="e.g., Extra sweet &amp; sour sauce, gate code, landmarks...">{{ old('notes') }}</textarea>
+                        <label class="form-label" for="notes">Special Instructions or Notes <span class="text-muted fw-normal">(optional)</span></label>
+                        <textarea class="form-control @error('notes') is-invalid @enderror" name="notes" id="notes" rows="2" placeholder="e.g., Extra sweet &amp; sour sauce, gate code, landmarks...">{{ old('notes') }}</textarea>
+                        @error('notes')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </div>
@@ -161,7 +166,7 @@
         </div>
 
         <div class="col-lg-4">
-            <div class="card p-4 sticky-top" style="top: 100px;">
+            <div class="card p-4 sticky-panel">
                 <h2 class="h5 fw-bold text-dark mb-3">Order Summary</h2>
 
                 <div class="bg-light p-3 rounded-3 mb-3 border">

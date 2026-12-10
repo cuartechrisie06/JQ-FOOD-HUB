@@ -11,6 +11,9 @@
         <a class="btn btn-sm btn-outline-secondary" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View Storefront
         </a>
+        <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.categories.index') }}">
+            <i class="bi bi-tags" aria-hidden="true"></i> Categories
+        </a>
         <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
             <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Import CSV
         </button>
@@ -86,13 +89,13 @@
 <div class="card mb-4"><div class="card-body">
     <form class="row g-3 align-items-end" method="GET" action="{{ route('admin.menu.index') }}">
         <input type="hidden" name="tab" value="{{ $tab }}">
-        <div class="col-md-{{ $type === 'products' ? '6' : '5' }}">
+        <div class="col-md-{{ $type === 'products' ? '5' : '4' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
             <input class="form-control" id="search" name="search" value="{{ $search }}" placeholder="{{ $type === 'packages' ? 'Name, group, or dish (e.g. Beef Broccoli)' : 'Name or description' }}">
         </div>
 
         @if($type === 'products')
-            <div class="col-md-3">
+            <div class="col-sm-6 col-md-3">
                 <label class="form-label" for="stock">Stock</label>
                 <select class="form-select" id="stock" name="stock">
                     <option value="">All stock</option>
@@ -101,7 +104,7 @@
                 </select>
             </div>
         @else
-            <div class="col-md-4">
+            <div class="col-sm-6 col-md-4">
                 <label class="form-label" for="pricing_type">Pricing Type</label>
                 <select class="form-select" id="pricing_type" name="pricing_type">
                     <option value="">All types</option>
@@ -111,7 +114,7 @@
             </div>
         @endif
 
-        <div class="col-md-2">
+        <div class="col-sm-6 col-md-2">
             <label class="form-label" for="availability">Availability</label>
             <select class="form-select" id="availability" name="availability">
                 <option value="">All statuses</option>
@@ -119,7 +122,7 @@
                 <option value="inactive" @selected($availability === 'inactive')>Deactivated</option>
             </select>
         </div>
-        <div class="col-md-1 d-grid">
+        <div class="col-md-2 d-grid">
             <button class="btn btn-jq">Filter</button>
         </div>
     </form>
@@ -209,7 +212,7 @@
         @endforelse
         </tbody>
     </table></div></div>
-    <div class="mt-4">{{ $products->links() }}</div>
+    <div class="mt-4 d-flex justify-content-center">{{ $products->links() }}</div>
 @else
     <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
         <thead>
@@ -286,6 +289,6 @@
         @endforelse
         </tbody>
     </table></div></div>
-    <div class="mt-4">{{ $packages->links() }}</div>
+    <div class="mt-4 d-flex justify-content-center">{{ $packages->links() }}</div>
 @endif
 @endsection

@@ -4,27 +4,43 @@
 <h1 class="h3 mb-4">Account Security</h1>
 
 @if($pendingEmailChange)
-    <div class="card border-warning mb-4">
+    @php($pendingExpired = $pendingEmailChange->expires_at->isPast())
+    <div class="card {{ $pendingExpired ? 'border-danger' : 'border-warning' }} mb-4">
         <div class="card-body">
-            <h2 class="h5 fw-bold mb-1"><i class="bi bi-envelope-check text-warning me-1"></i> Verify Your New Email Address</h2>
-            <p class="text-muted small mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <h2 class="h5 fw-bold mb-0"><i class="bi bi-envelope-check {{ $pendingExpired ? 'text-danger' : 'text-warning' }} me-1" aria-hidden="true"></i> Verify Your New Email Address</h2>
+                <span class="badge-status {{ $pendingExpired ? 'badge-danger' : 'badge-warning' }}">{{ $pendingExpired ? 'Code Expired' : 'Pending Verification' }}</span>
+            </div>
+            <p class="text-muted small mb-2">
                 We sent a 6-digit verification code to <strong>{{ $pendingEmailChange->new_email }}</strong>.
                 Your email remains <strong>{{ $user->email }}</strong> until this code is confirmed.
             </p>
+            @if($pendingExpired)
+                <div class="alert alert-warning small py-2 mb-3" role="alert">
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+                    This code expired at {{ $pendingEmailChange->expires_at->format('g:i A') }}. Click <strong>Resend Code</strong> below for a new code.
+                </div>
+            @else
+                <p class="small text-muted mb-3">
+                    <i class="bi bi-clock me-1" aria-hidden="true"></i>
+                    Expires at <strong>{{ $pendingEmailChange->expires_at->format('g:i A') }}</strong> ({{ $pendingEmailChange->expires_at->diffForHumans() }}).
+                </p>
+            @endif
 
-            <form method="POST" action="{{ route('admin.security.email.verify') }}" class="row g-3 align-items-end">
+            <form method="POST" action="{{ route('admin.security.email.verify') }}" class="row g-3 align-items-end" data-once>
                 @csrf
                 <div class="col-md-5">
                     <label class="form-label" for="admin_email_otp">6-Digit Verification Code</label>
-                    <input id="admin_email_otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="form-control" name="otp" placeholder="000000" required>
+                    <input id="admin_email_otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" class="form-control @error('otp') is-invalid @enderror" name="otp" placeholder="000000" required>
+                    @error('otp')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-auto">
-                    <button class="btn btn-jq" type="submit">Confirm Email Change</button>
+                    <button class="btn btn-jq" type="submit" @disabled($pendingExpired)>Confirm Email Change</button>
                 </div>
             </form>
 
             <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-                <form method="POST" action="{{ route('admin.security.email.resend') }}">
+                <form method="POST" action="{{ route('admin.security.email.resend') }}" data-once>
                     @csrf
                     <button class="btn btn-sm btn-outline-dark" type="submit" data-cooldown="{{ $resendWaitSeconds }}" data-cooldown-label="Resend Code" @disabled($resendWaitSeconds > 0)>
                         @if($resendWaitSeconds > 0)
@@ -34,7 +50,7 @@
                         @endif
                     </button>
                 </form>
-                <form method="POST" action="{{ route('admin.security.email.cancel') }}">
+                <form method="POST" action="{{ route('admin.security.email.cancel') }}" data-confirm="Cancel the pending email change to {{ $pendingEmailChange->new_email }}?" data-confirm-label="Yes, cancel change" data-once>
                     @csrf
                     @method('DELETE')
                     <button class="btn btn-sm btn-outline-danger" type="submit">Cancel Email Change</button>
@@ -53,24 +69,27 @@
                     Current email: <strong>{{ $user->email }}</strong>. Changing your email requires your current password and confirming a 6-digit verification code sent to the new address.
                 </p>
 
-                <form method="POST" action="{{ route('admin.security.email.request') }}" class="row g-3">
+                <form method="POST" action="{{ route('admin.security.email.request') }}" class="row g-3" data-once>
                     @csrf
                     <div class="col-md-6">
-                        <label class="form-label" for="new_email">New Email Address</label>
-                        <input id="new_email" type="email" class="form-control" name="email" value="{{ old('email') }}" required autocomplete="email">
+                        <label class="form-label" for="new_email">New Email Address <span class="text-danger">*</span></label>
+                        <input id="new_email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email">
+                        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="email_current_password">Current Password</label>
-                        <div class="input-group">
-                            <input id="email_current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                        <label class="form-label" for="email_current_password">Current Password <span class="text-danger">*</span></label>
+                        <div class="input-group has-validation">
+                            <input id="email_current_password" type="password" class="form-control @error('current_password') is-invalid @enderror" name="current_password" required autocomplete="current-password" data-capslock-target="admin-email-capslock">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="email_current_password" aria-label="Show password" aria-pressed="false" title="Show password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
+                            @error('current_password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        <div id="admin-email-capslock" class="form-text text-warning-emphasis" hidden><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Caps Lock is on.</div>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-outline-dark" type="submit">
-                            <i class="bi bi-envelope-arrow-up me-1"></i> Send Verification Code
+                            <i class="bi bi-envelope-arrow-up me-1" aria-hidden="true"></i> Send Verification Code
                         </button>
                     </div>
                 </form>
@@ -84,40 +103,44 @@
                     Use a unique password of at least 12 characters. Changing your password will automatically sign out all other active sessions for your account.
                 </p>
 
-                <form method="POST" action="{{ route('admin.security.password') }}" class="row g-3">
+                <form method="POST" action="{{ route('admin.security.password') }}" class="row g-3" data-once>
                     @csrf
                     @method('PUT')
                     <div class="col-12">
-                        <label class="form-label" for="current_password">Current Password</label>
-                        <div class="input-group">
-                            <input id="current_password" type="password" class="form-control" name="current_password" required autocomplete="current-password">
+                        <label class="form-label" for="current_password">Current Password <span class="text-danger">*</span></label>
+                        <div class="input-group has-validation">
+                            <input id="current_password" type="password" class="form-control @error('current_password') is-invalid @enderror" name="current_password" required autocomplete="current-password" data-capslock-target="admin-pw-capslock">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false" title="Show password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
+                            @error('current_password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        <div id="admin-pw-capslock" class="form-text text-warning-emphasis" hidden><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Caps Lock is on.</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="password">New Password</label>
-                        <div class="input-group">
-                            <input id="password" type="password" class="form-control" name="password" minlength="12" required autocomplete="new-password">
+                        <label class="form-label" for="password">New Password <span class="text-danger">*</span></label>
+                        <div class="input-group has-validation">
+                            <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" minlength="12" required autocomplete="new-password">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
+                            @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="form-text">Minimum 12 characters.</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="password_confirmation">Confirm New Password</label>
+                        <label class="form-label" for="password_confirmation">Confirm New Password <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password">
+                            <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" minlength="12" required autocomplete="new-password" data-password-confirm="password" data-match-feedback="admin-password-match-feedback">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="password_confirmation" aria-label="Show confirm password" aria-pressed="false" title="Show confirm password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
                         </div>
+                        <div class="form-text" id="admin-password-match-feedback" aria-live="polite"></div>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-jq" type="submit">
-                            <i class="bi bi-shield-lock me-1"></i> Update Password
+                            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i> Update Password
                         </button>
                     </div>
                 </form>
@@ -136,10 +159,10 @@
                     @endif
                 </p>
 
-                <form method="POST" action="{{ route('admin.security.logout-other-sessions') }}">
+                <form method="POST" action="{{ route('admin.security.logout-other-sessions') }}" data-confirm="Sign out all other devices signed in to your account?" data-confirm-label="Yes, sign out others" data-once>
                     @csrf
                     <button class="btn btn-outline-dark w-100" type="submit">
-                        <i class="bi bi-box-arrow-left me-1"></i> Sign Out Other Devices
+                        <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i> Sign Out Other Devices
                     </button>
                 </form>
             </div>
@@ -153,10 +176,10 @@
                         Immediately revoke all active sessions and remember-me tokens for every user across the entire site (except your current browser).
                     </p>
 
-                    <form method="POST" action="{{ route('admin.security.logout-all-sessions') }}" data-confirm="Sign out every other user across the site?">
+                    <form method="POST" action="{{ route('admin.security.logout-all-sessions') }}" data-confirm="Sign out every other user across the site?" data-once>
                         @csrf
                         <button class="btn btn-outline-danger w-100" type="submit">
-                            <i class="bi bi-exclamation-octagon me-1"></i> Sign Out All Other Users
+                            <i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i> Sign Out All Other Users
                         </button>
                     </form>
                 </div>

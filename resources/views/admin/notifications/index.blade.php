@@ -2,14 +2,15 @@
 @section('title', 'Notifications - Admin')
 @section('content')
 
+@php($unreadTotal = auth()->user()->notifications()->where('is_read', false)->count())
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h1 class="h3 fw-bold text-dark mb-1">Notifications</h1>
         <p class="text-muted small mb-0">Alerts for new orders, payment submissions, and catering requests.</p>
     </div>
-    <form method="POST" action="{{ route('admin.notifications.read-all') }}">
+    <form method="POST" action="{{ route('admin.notifications.read-all') }}" data-once>
         @csrf
-        <button class="btn btn-sm btn-outline-dark" type="submit">
+        <button class="btn btn-sm btn-outline-dark" type="submit" @disabled($unreadTotal === 0)>
             <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Mark All Read
         </button>
     </form>
@@ -32,12 +33,12 @@
                             View Order
                         </a>
                     @elseif($notification->type === 'Catering Request')
-                        <a class="btn btn-sm btn-jq" href="{{ route('admin.catering-bookings.index', ['status' => 'Pending']) }}">
+                        <a class="btn btn-sm btn-jq" href="{{ route('admin.orders.index', ['tab' => 'catering', 'booking_status' => 'Pending']) }}">
                             Review Requests
                         </a>
                     @endif
                     @if(! $notification->is_read)
-                        <form method="POST" action="{{ route('admin.notifications.read', $notification) }}">
+                        <form method="POST" action="{{ route('admin.notifications.read', $notification) }}" data-once>
                             @csrf @method('PATCH')
                             <button class="btn btn-sm btn-outline-dark" type="submit">Mark read</button>
                         </form>

@@ -55,7 +55,7 @@
                         </div>
                         <div class="small text-muted">
                             {{ $order->calendar->slot_date->format('D, M j, Y') }}
-                            @if($order->fulfillment_time)&middot; {{ substr($order->fulfillment_time, 0, 5) }}@endif
+                            @if($order->fulfillment_time)&middot; {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}@endif
                         </div>
                     </div>
                     @if($order->delivery_address)
@@ -167,21 +167,32 @@
 
                         <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                             @if($payment->proof_image)
-                                <a class="btn btn-sm btn-outline-dark" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener">
-                                    <i class="bi bi-image me-1" aria-hidden="true"></i> View Proof
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-dark"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#proofPreviewModal"
+                                        data-proof-url="{{ route('payments.proof.show', $payment) }}"
+                                        data-proof-title="Payment Proof &mdash; {{ $ref }} ({{ $payment->payment_type }})">
+                                    <i class="bi bi-eye me-1" aria-hidden="true"></i> Preview Proof
+                                </button>
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener" aria-label="Open payment proof in new tab" title="Open in new tab">
+                                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                                 </a>
                             @endif
 
                             @if($payment->status === 'Pending' && $order->status !== 'Cancelled')
-                                <form method="POST" action="{{ route('admin.payments.verify', $payment) }}">
+                                <form method="POST" action="{{ route('admin.payments.verify', $payment) }}" data-once>
                                     @csrf @method('PATCH')
                                     <button class="btn btn-sm btn-jq" type="submit" @disabled($payment->payment_method !== 'Cash' && ! $payment->proof_image)>Verify</button>
                                 </form>
-                                <form method="POST" action="{{ route('admin.payments.reject', $payment) }}" class="d-inline-flex flex-wrap gap-1 align-items-center">
-                                    @csrf @method('PATCH')
-                                    <input type="text" name="rejection_reason" class="form-control form-control-sm" style="min-width: 200px;" maxlength="500" placeholder="Rejection reason..." required>
-                                    <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
-                                </form>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        type="button"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#rejectPaymentModal"
+                                        data-reject-action="{{ route('admin.payments.reject', $payment) }}"
+                                        data-reject-label="{{ $ref }} ({{ $payment->payment_type }})">
+                                    Reject
+                                </button>
                             @endif
                         </div>
                     </div>
@@ -200,7 +211,7 @@
             </div>
             <div class="card-body">
                 @if($allowed->isNotEmpty())
-                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-grid gap-2">
+                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-grid gap-2" data-once>
                         @csrf @method('PATCH')
                         @foreach($forward as $index => $status)
                             <button class="btn {{ $index === 0 ? 'btn-jq' : 'btn-outline-dark' }}" type="submit" name="status" value="{{ $status }}">
@@ -258,5 +269,7 @@
         @endif
     </div>
 </div>
+
+@include('admin.orders._payment-modals')
 
 @endsection

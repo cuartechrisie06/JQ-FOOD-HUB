@@ -43,7 +43,7 @@
 </nav>
 
 <div class="card mb-4"><div class="card-body p-3">
-    <form method="GET" action="{{ route('menu.index') }}" class="row g-3 align-items-end">
+    <form method="GET" action="{{ route('menu.index') }}" class="row g-3 align-items-end" data-autosubmit>
         <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="col-md-{{ $tab === 'lumpias' ? '7' : '10' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
@@ -54,13 +54,20 @@
         @endif
         <div class="col-md-2 d-grid"><button class="btn btn-jq"><i class="bi bi-search" aria-hidden="true"></i> Search</button></div>
     </form>
+    @if(request()->filled('search') || (request()->filled('sort') && request('sort') !== 'name'))
+        <div class="mt-2">
+            <a class="small text-decoration-none text-danger" href="{{ route('menu.index', ['tab' => $tab]) }}">
+                <i class="bi bi-x-circle" aria-hidden="true"></i> Clear filters
+            </a>
+        </div>
+    @endif
 </div></div>
 
 @if($tab === 'lumpias')
     @if($products->isEmpty())
         <div class="card p-5 text-center"><h2 class="h4">No items found</h2><p class="text-muted mb-0">Try another search or category.</p></div>
     @else
-        <div class="row g-4">@foreach($products as $product)<div class="col-6 col-md-4 col-lg-3">@include('catalog.card', ['product' => $product])</div>@endforeach</div>
+        <div class="row g-3 g-md-4">@foreach($products as $product)<div class="col-12 col-sm-6 col-md-4 col-lg-3">@include('catalog.card', ['product' => $product])</div>@endforeach</div>
         <div class="mt-4 d-flex justify-content-center">{{ $products->links() }}</div>
     @endif
 @else

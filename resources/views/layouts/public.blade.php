@@ -63,12 +63,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('menu.*', 'products.*', 'packages.*') ? 'active' : '' }}" href="{{ route('menu.index') }}">
+                    <a class="nav-link {{ request()->routeIs('menu.*', 'products.*', 'packages.*') ? 'active' : '' }}" href="{{ route('menu.index') }}" @if(request()->routeIs('menu.*', 'products.*', 'packages.*')) aria-current="page" @endif>
                         <i class="bi bi-journal-richtext d-lg-none" aria-hidden="true"></i> Menu
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('reviews') ? 'active' : '' }}" href="{{ route('reviews') }}">
+                    <a class="nav-link {{ request()->routeIs('reviews') ? 'active' : '' }}" href="{{ route('reviews') }}" @if(request()->routeIs('reviews')) aria-current="page" @endif>
                         <i class="bi bi-star d-lg-none" aria-hidden="true"></i> Reviews
                     </a>
                 </li>

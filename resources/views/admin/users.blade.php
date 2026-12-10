@@ -15,10 +15,15 @@
 <div class="col-sm-6 col-md-2"><label class="form-label" for="user_status">Status</label><select id="user_status" class="form-select" name="status"><option value="">All</option><option value="Active" @selected(request('status') === 'Active')>Active</option><option value="Inactive" @selected(request('status') === 'Inactive')>Inactive</option></select></div>
 <div class="col-md-2 d-grid"><button class="btn btn-jq" type="submit">Filter</button></div>
 </form>
+@if(request()->filled('search') || request()->filled('role') || request()->filled('status'))
+<div class="mt-2">
+<a class="small text-decoration-none text-danger fw-semibold" href="{{ route('admin.users.index') }}"><i class="bi bi-x-circle" aria-hidden="true"></i> Clear filters</a>
+</div>
+@endif
 </div></div>
 
-<div class="card"><div class="card-body table-responsive">
-<table class="table align-middle mb-0">
+<div class="card overflow-hidden"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
 <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
 <tbody>
 @forelse($users as $user)
@@ -36,9 +41,9 @@
 <td>
 <span class="badge-status {{ $user->status === 'Active' ? 'badge-success' : 'badge-secondary' }}">{{ $user->status }}</span>
 </td>
-<td class="text-end">
+<td class="text-end text-nowrap">
 @if($user->role->role_name !== 'Owner')
-<form method="POST" action="{{ route('admin.users.status', $user) }}">
+<form method="POST" action="{{ route('admin.users.status', $user) }}" data-once @if($user->status === 'Active') data-confirm="Deactivate {{ $user->full_name }} ({{ $user->email }})? They will be signed out and unable to log in." data-confirm-label="Yes, deactivate" @endif>
 @csrf @method('PATCH')
 <input type="hidden" name="status" value="{{ $user->status === 'Active' ? 'Inactive' : 'Active' }}">
 <button class="btn btn-sm {{ $user->status === 'Active' ? 'btn-outline-danger' : 'btn-outline-success' }}" type="submit">
@@ -54,5 +59,5 @@
 </tbody>
 </table>
 </div></div>
-<div class="mt-4">{{ $users->links() }}</div>
+<div class="mt-4 d-flex justify-content-center">{{ $users->links() }}</div>
 @endsection

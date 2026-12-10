@@ -19,7 +19,7 @@
             ['Where do you deliver?', 'We are based in Mankilam, Tagum City and serve customers mainly in Tagum City and other areas of the Davao Region. Contact us if you are not sure we cover your area.'],
         ],
         'Catering and food packages' => [
-            ['How do I book catering?', 'Log in, open Book Catering, pick an open date on the calendar, choose a package and fill in your event details. We review your request and, once confirmed, you pay the 50% down payment on your order page.'],
+            ['How do I book catering?', 'Log in, open Menu and choose a catering tab (Food Packages, Budget Meals, Snacks, or Buffet Meals), tap Book this package on your choice, pick an open date on the calendar, and fill in your event details. We review your request and, once confirmed, you pay the 50% down payment on your order page.'],
             ['How far ahead should I book?', 'Catering requests must be made at least 3 days before the event. Dates marked Fully booked or Closed on the calendar cannot be selected.'],
             ['What is the minimum number of guests?', 'Budget Meals, Snacks and Buffet Meals are priced per person with a minimum of 25 guests. Fixed-price Food Packages are priced per tray set.'],
             ['Can I add drinks?', 'Per-person packages can be booked solo, with bottled water, or with softdrinks. The price for each option is shown on the package.'],
@@ -57,7 +57,7 @@
         @endforeach
     </div>
     <div class="col-lg-4">
-        <div class="card p-4 sticky-top" style="top: 100px;">
+        <div class="card p-4 sticky-panel">
             <h2 class="h5 fw-bold">Still have a question?</h2>
             <p class="text-muted small">Message us and we will get back to you.</p>
             <a class="btn btn-jq w-100" href="{{ route('contact') }}"><i class="bi bi-chat-dots" aria-hidden="true"></i> Contact us</a>

@@ -151,7 +151,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label" for="password">Password <span class="text-danger">*</span></label>
-                            <div class="input-group">
+                            <div class="input-group has-validation">
                                 <input id="password"
                                        type="password"
                                        class="form-control @error('password') is-invalid @enderror"

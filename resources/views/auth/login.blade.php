@@ -6,7 +6,7 @@
     <div class="col-md-6 col-lg-5 col-xl-4">
         <div class="card p-4 p-md-5">
             <div class="text-center mb-4">
-                <img src="{{ asset('images/logo.png') }}" alt="JQ Food Hub Logo" class="rounded-circle shadow-sm mx-auto mb-3 border" style="width: 72px; height: 72px; object-fit: contain; background: #ffffff; padding: 4px;">
+                <img src="{{ asset('images/logo.png') }}" alt="JQ Food Hub Logo" class="logo-badge logo-badge-lg shadow-sm mx-auto mb-3" width="72" height="72">
                 <h1 class="h4 fw-bold text-dark mb-1">Welcome Back</h1>
                 <p class="text-muted small mb-0">Sign in to manage your orders &amp; catering bookings</p>
             </div>
@@ -24,7 +24,7 @@
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="email">Email Address</label>
-                    <div class="input-group">
+                    <div class="input-group has-validation">
                         <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted" aria-hidden="true"></i></span>
                         <input id="email"
                                type="email"
@@ -35,6 +35,7 @@
                                autocomplete="email"
                                required
                                autofocus>
+                        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>
 
@@ -43,7 +44,7 @@
                         <label class="form-label mb-0" for="password">Password</label>
                         <a class="small text-danger text-decoration-none" href="{{ route('password.request') }}">Forgot password?</a>
                     </div>
-                    <div class="input-group mt-1">
+                    <div class="input-group has-validation mt-1">
                         <span class="input-group-text bg-light"><i class="bi bi-lock text-muted" aria-hidden="true"></i></span>
                         <input id="password"
                                type="password"
@@ -61,6 +62,7 @@
                                 title="Show password">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </button>
+                        @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div id="login-capslock-warning" class="form-text text-warning-emphasis fw-semibold" hidden role="status">
                         <i class="bi bi-capslock-fill me-1" aria-hidden="true"></i> Caps Lock is on.

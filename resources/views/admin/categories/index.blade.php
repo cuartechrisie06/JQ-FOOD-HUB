@@ -15,15 +15,17 @@
 <div class="card mb-4">
     <div class="card-body">
         <h2 class="h6 fw-bold mb-3">Add New Category</h2>
-        <form method="POST" action="{{ route('admin.categories.store') }}" class="row g-3 align-items-end">
+        <form method="POST" action="{{ route('admin.categories.store') }}" class="row g-3 align-items-end" data-once>
             @csrf
             <div class="col-md-4">
                 <label class="form-label" for="category_name">Category Name <span class="text-danger">*</span></label>
-                <input id="category_name" name="category_name" class="form-control" maxlength="60" value="{{ old('category_name') }}" placeholder="e.g. Frozen Lumpia" required>
+                <input id="category_name" name="category_name" class="form-control @error('category_name') is-invalid @enderror" maxlength="60" value="{{ old('category_name') }}" placeholder="e.g. Frozen Lumpia" required>
+                @error('category_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="category_description">Description <span class="text-muted fw-normal">(optional)</span></label>
-                <input id="category_description" name="description" class="form-control" maxlength="255" value="{{ old('description') }}" placeholder="Short note about this category">
+                <input id="category_description" name="description" class="form-control @error('description') is-invalid @enderror" maxlength="255" value="{{ old('description') }}" placeholder="Short note about this category">
+                @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-2 d-grid">
                 <button class="btn btn-jq" type="submit"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Add</button>
@@ -46,7 +48,7 @@
                 @forelse($categories as $category)
                     <tr>
                         <td>
-                            <form method="POST" action="{{ route('admin.categories.update', $category) }}" class="row g-2 align-items-center">
+                            <form method="POST" action="{{ route('admin.categories.update', $category) }}" class="row g-2 align-items-center" data-once>
                                 @csrf @method('PUT')
                                 <div class="col-md-4">
                                     <input name="category_name" class="form-control form-control-sm fw-semibold" maxlength="60" value="{{ $category->category_name }}" aria-label="Category name" required>
@@ -63,9 +65,9 @@
                             <span class="badge bg-light text-dark border">{{ $category->products_count }}</span>
                         </td>
                         <td class="text-end">
-                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="Delete category {{ $category->category_name }}?" data-confirm-label="Yes, delete">
+                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="Delete category {{ $category->category_name }}?" data-confirm-label="Yes, delete" data-once>
                                 @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" type="submit" @disabled($category->products_count > 0) title="{{ $category->products_count > 0 ? 'Remove or reassign products first' : 'Delete category' }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" @disabled($category->products_count > 0) aria-label="Delete {{ $category->category_name }}" title="{{ $category->products_count > 0 ? 'Remove or reassign products first' : 'Delete category' }}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
                             </form>

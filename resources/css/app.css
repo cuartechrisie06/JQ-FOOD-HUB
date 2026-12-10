@@ -111,7 +111,8 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 .skip-link:focus { top: 1rem; color: #fff; }
 
 :focus-visible { outline: 3px solid var(--jq-red); outline-offset: 2px; }
-.navbar-jq :focus-visible, .admin-sidebar :focus-visible, .footer-jq :focus-visible {
+.navbar-jq :focus-visible { outline-color: var(--jq-black); }
+.admin-sidebar :focus-visible, .footer-jq :focus-visible {
     outline-color: #fff;
 }
 .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible { outline: none; box-shadow: var(--jq-focus); }
@@ -272,6 +273,7 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 .hero-canva p.lead { font-size: 1.15rem; font-weight: 600; color: #2b2b2b; }
 
 .spotlight-card {
+    position: relative;
     background: #fff;
     border-radius: var(--jq-radius-lg);
     border: 2px solid var(--jq-black);
@@ -414,13 +416,28 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 }
 
 .form-label { font-weight: 600; font-size: 0.9rem; }
-.form-control, .form-select { border: 1.5px solid #cbd5e1; border-radius: var(--jq-radius-sm); padding: 0.55rem 0.9rem; font-size: 0.95rem; }
-.form-select {
+.form-control, .form-select { border: 1.5px solid #cbd5e1; border-radius: var(--jq-radius-sm); }
+.form-control:not(.form-control-sm):not(.form-control-lg),
+.form-select:not(.form-select-sm):not(.form-select-lg) {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.95rem;
+}
+.form-control-sm, .form-select-sm {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
+}
+.form-select:not([multiple]):not([size]) {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
+    padding-left: 0.75rem;
     padding-right: 2.25rem;
-    background-position: right 0.75rem center;
+    background-position: right 0.7rem center;
+}
+.form-select-sm:not([multiple]):not([size]) {
+    padding-left: 0.6rem;
+    padding-right: 1.9rem;
+    background-position: right 0.55rem center;
 }
 .form-control:focus, .form-select:focus { border-color: var(--jq-red); box-shadow: var(--jq-focus); }
 input[type="password"]::-ms-reveal,
@@ -431,8 +448,14 @@ input[type="password"]::-ms-clear {
 
 .img-preview { width: 100%; max-width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--jq-radius-sm); border: 1px solid var(--jq-border); background: var(--jq-yellow-light); }
 
-/* ---- Flash/toast ---- */
-.flash-stack { position: fixed; right: 1rem; bottom: 1rem; z-index: 1080; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(380px, calc(100vw - 2rem)); }
+/* ---- Sticky sidebar panels (stay below navbar/topbar dropdowns) ---- */
+@media (min-width: 992px) {
+    .sticky-panel {
+        position: sticky;
+        top: 96px;
+        z-index: 1;
+    }
+}
 
 /* ---- Status timeline ---- */
 .timeline { list-style: none; padding-left: 0; margin: 0; position: relative; }
@@ -480,7 +503,7 @@ input[type="password"]::-ms-clear {
 .admin-main { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
 
 /* Calmer topbar: white with a brand-yellow rule instead of a second yellow slab */
-.admin-topbar { background: #fff; border-bottom: 3px solid var(--jq-yellow); padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1010; }
+.admin-topbar { background: #fff; border-bottom: 3px solid var(--jq-yellow); padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1020; }
 
 /* ==========================================================================
    Error pages
@@ -648,10 +671,10 @@ fieldset.card legend { font-size: inherit; }
         padding: 0.65rem 1rem;
     }
 
-    .btn, .btn-jq, .btn-jq-dark, .btn-jq-gold, .btn-jq-outline {
+    .btn:not(.btn-link), .btn-jq, .btn-jq-dark, .btn-jq-gold, .btn-jq-outline {
         min-height: 40px;
     }
-    .btn-sm {
+    .btn-sm:not(.btn-link) {
         min-height: 36px;
     }
 
@@ -679,9 +702,6 @@ fieldset.card legend { font-size: inherit; }
     .cart-line img {
         width: 60px;
         height: 60px;
-    }
-    .cart-line form[data-qty-autosubmit] {
-        order: 4;
     }
     .navbar-brand-jq {
         font-size: 1.15rem;

@@ -37,7 +37,7 @@
         <div class="col-md-6"><div class="small text-muted">Type</div><strong>{{ $order->order_type }}</strong></div>
         <div class="col-md-6"><div class="small text-muted">Fulfillment</div><strong>{{ $order->fulfillment_method }}</strong></div>
         <div class="col-md-6"><div class="small text-muted">Date</div><strong>{{ $order->calendar->slot_date->format('M j, Y') }}</strong></div>
-        <div class="col-md-6"><div class="small text-muted">Time</div><strong>{{ substr($order->fulfillment_time, 0, 5) }}</strong></div>
+        <div class="col-md-6"><div class="small text-muted">Time</div><strong>{{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}</strong></div>
         @if($order->delivery_address)<div class="col-12"><div class="small text-muted">Delivery address / Event venue</div><strong>{{ $order->delivery_address }}</strong></div>@endif
         @if($order->booking)
             <div class="col-md-4"><div class="small text-muted">Event Type</div><strong>{{ $order->booking->event_type }}</strong></div>
@@ -68,7 +68,9 @@
     <tbody>@foreach($order->items as $item)<tr><td>{{ $item->product->product_name ?? $item->foodPackage->package_name ?? 'Item unavailable' }}</td><td>{{ $item->quantity }}</td><td class="text-end">₱{{ number_format($item->unit_price, 2) }}</td><td class="text-end">₱{{ number_format($item->subtotal, 2) }}</td></tr>@endforeach</tbody>
     <tfoot>
         <tr><th colspan="3" class="text-end">Total</th><th class="text-end text-danger">₱{{ number_format($order->total_amount, 2) }}</th></tr>
-        <tr><th colspan="3" class="text-end">Down Payment</th><th class="text-end">₱{{ number_format($order->downpayment_amount, 2) }}</th></tr>
+        @if((float) $order->downpayment_amount > 0)
+            <tr><th colspan="3" class="text-end">Down Payment</th><th class="text-end">₱{{ number_format($order->downpayment_amount, 2) }}</th></tr>
+        @endif
     </tfoot>
 </table></div></div>
 

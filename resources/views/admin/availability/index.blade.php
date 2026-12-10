@@ -23,7 +23,7 @@
     </div>
 
     <div class="col-xl-4">
-        <div class="card p-3 p-md-4 mb-4 sticky-top" style="top: 90px;">
+        <div class="card p-3 p-md-4 mb-4 sticky-panel">
             <h2 class="h5 fw-bold mb-1" id="day-title">Select a date</h2>
             <p class="small text-muted mb-3" id="day-capacity">Click a day on the calendar.</p>
             <div id="day-orders" class="mb-3"></div>
@@ -31,7 +31,7 @@
             <hr>
             <h3 class="h6 fw-bold">Capacity &amp; availability</h3>
             <p class="small text-muted">Capacity counts catering, bulk and packed lunch orders. Regular orders are shown but do not use it up.</p>
-            <form method="POST" action="{{ route('admin.availability.store') }}" class="row g-2">
+            <form method="POST" action="{{ route('admin.availability.store') }}" class="row g-2" data-once>
                 @csrf
                 <div class="col-12">
                     <label class="form-label small" for="slot_date">Date</label>
@@ -76,7 +76,7 @@
                     </td>
                     <td class="text-secondary small">{{ $calendar->remarks ?: '—' }}</td>
                     <td>
-                        <form method="POST" action="{{ route('admin.availability.store') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                        <form method="POST" action="{{ route('admin.availability.store') }}" class="d-flex flex-wrap gap-2 align-items-center" data-once>
                             @csrf
                             <input type="hidden" name="slot_date" value="{{ $calendar->slot_date->toDateString() }}">
                             <input class="form-control form-control-sm text-center" style="width: 80px" type="number" name="max_bookings" min="1" max="1000" value="{{ $calendar->max_bookings }}" aria-label="Maximum per day">

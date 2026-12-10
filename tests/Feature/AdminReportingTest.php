@@ -156,10 +156,10 @@ class AdminReportingTest extends TestCase
             ->assertSee('Verified Sales')
             ->assertSee('₱425.00')
             ->assertSee('<div class="fs-3 fw-bold">3</div>', false)
-            ->assertSee('<tr><td>Pending</td><td>1</td></tr>', false)
-            ->assertSee('<tr><td>Confirmed</td><td>1</td></tr>', false)
-            ->assertSee('<tr><td>Preparing</td><td>1</td></tr>', false)
-            ->assertSee('<tr><td>Shanghai Lumpia</td><td>9</td></tr>', false);
+            ->assertSee('<tr><td class="fw-semibold">Pending</td><td class="text-end">1</td></tr>', false)
+            ->assertSee('<tr><td class="fw-semibold">Confirmed</td><td class="text-end">1</td></tr>', false)
+            ->assertSee('<tr><td class="fw-semibold">Preparing</td><td class="text-end">1</td></tr>', false)
+            ->assertSee('<tr><td class="fw-semibold">Shanghai Lumpia</td><td class="text-end fw-bold">9</td></tr>', false);
     }
 
     public function test_prep_sheet_and_report_exports_download(): void

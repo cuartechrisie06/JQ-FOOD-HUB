@@ -14,6 +14,11 @@
             </select>
         </div>
         <div class="col-auto"><button class="btn btn-jq">Filter</button></div>
+        @if(request()->filled('status'))
+            <div class="col-auto">
+                <a class="small text-decoration-none text-danger fw-semibold" href="{{ route('admin.reviews.index') }}"><i class="bi bi-x-circle" aria-hidden="true"></i> Clear filter</a>
+            </div>
+        @endif
     </div>
 </form>
 @if($reviews->isEmpty())
@@ -40,20 +45,20 @@
                         <p class="mb-3 text-break">{{ $review->comment ?: 'No written comment.' }}</p>
                         <div class="d-flex flex-wrap gap-2">
                             @if($review->status !== 'Approved')
-                                <form method="POST" action="{{ route('admin.reviews.status', $review) }}">
+                                <form method="POST" action="{{ route('admin.reviews.status', $review) }}" data-once>
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="status" value="Approved">
                                     <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Approve</button>
                                 </form>
                             @endif
                             @if($review->status !== 'Hidden')
-                                <form method="POST" action="{{ route('admin.reviews.status', $review) }}">
+                                <form method="POST" action="{{ route('admin.reviews.status', $review) }}" data-once>
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="status" value="Hidden">
                                     <button class="btn btn-sm btn-outline-dark" type="submit"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Reject / Hide</button>
                                 </form>
                             @endif
-                            <form method="POST" action="{{ route('admin.reviews.destroy', $review) }}" data-confirm="Delete this review permanently? This cannot be undone." data-confirm-label="Yes, delete">
+                            <form method="POST" action="{{ route('admin.reviews.destroy', $review) }}" data-confirm="Delete this review permanently? This cannot be undone." data-confirm-label="Yes, delete" data-once>
                                 @csrf @method('DELETE')
                                 <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete</button>
                             </form>
@@ -63,6 +68,6 @@
             </div>
         @endforeach
     </div>
-    <div class="mt-4">{{ $reviews->links() }}</div>
+    <div class="mt-4 d-flex justify-content-center">{{ $reviews->links() }}</div>
 @endif
 @endsection

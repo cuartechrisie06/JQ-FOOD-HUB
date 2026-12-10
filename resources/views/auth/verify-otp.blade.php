@@ -42,6 +42,7 @@
                            value="{{ old('otp') }}"
                            autofocus
                            required>
+                    @error('otp')<div class="invalid-feedback text-center">{{ $message }}</div>@enderror
                     <div class="form-text text-center">
                         Code expires in 10 minutes. Check your Spam or Junk folder if you don't see it.
                     </div>
@@ -58,11 +59,13 @@
                     <button class="btn btn-link btn-sm p-0 fw-semibold text-danger text-decoration-none"
                             type="submit"
                             id="resend-otp-btn"
-                            @if($resendWaitSeconds > 0) disabled data-cooldown="{{ $resendWaitSeconds }}" @endif>
+                            data-cooldown="{{ $resendWaitSeconds }}"
+                            data-cooldown-label="Resend code"
+                            @disabled($resendWaitSeconds > 0)>
                         @if($resendWaitSeconds > 0)
-                            Resend code in <span id="resend-countdown">{{ $resendWaitSeconds }}</span>s
+                            Resend code ({{ $resendWaitSeconds }}s)
                         @else
-                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Resend code
+                            Resend code
                         @endif
                     </button>
                 </form>
@@ -74,26 +77,5 @@
         </div>
     </div>
 </div>
-
-@if($resendWaitSeconds > 0)
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const btn = document.getElementById('resend-otp-btn');
-    const span = document.getElementById('resend-countdown');
-    if (!btn || !span) return;
-    let remaining = parseInt(btn.dataset.cooldown, 10) || 0;
-    const timer = setInterval(function () {
-        remaining -= 1;
-        if (remaining <= 0) {
-            clearInterval(timer);
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Resend code';
-        } else {
-            span.textContent = String(remaining);
-        }
-    }, 1000);
-});
-</script>
-@endif
 
 @endsection
