@@ -13,7 +13,7 @@ trait HasImageUrl
     {
         $path = $this->image_path;
 
-        if (! $path) {
+        if (! $path || ! $this->isSafeImagePath($path)) {
             return false;
         }
 
@@ -28,8 +28,26 @@ trait HasImageUrl
             return asset('images/placeholder-product.svg');
         }
 
-        return str_starts_with($this->image_path, 'http')
+        return (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://'))
             ? $this->image_path
             : asset('storage/'.$this->image_path);
+    }
+
+    private function isSafeImagePath(string $path): bool
+    {
+        $trimmed = trim($path);
+        if ($trimmed === '' || str_contains($trimmed, "\0")) {
+            return false;
+        }
+
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
+        }
+
+        if (str_starts_with($trimmed, '/') || str_starts_with($trimmed, '\\') || str_contains($trimmed, '\\')) {
+            return false;
+        }
+
+        return ! str_contains($trimmed, '..') && ! str_contains($trimmed, ':');
     }
 }

@@ -80,6 +80,31 @@ class ProductsImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
+            $rawImage = trim((string) ($row['image_filename'] ?? ''));
+            $safeImage = null;
+            if ($rawImage !== '') {
+                $isSafeUrl = (str_starts_with($rawImage, 'http://') || str_starts_with($rawImage, 'https://'))
+                    && filter_var($rawImage, FILTER_VALIDATE_URL) !== false;
+                $isSafeRelative = ! str_starts_with($rawImage, '/')
+                    && ! str_starts_with($rawImage, '\\')
+                    && ! str_contains($rawImage, '\\')
+                    && ! str_contains($rawImage, '..')
+                    && ! str_contains($rawImage, ':')
+                    && ! str_contains($rawImage, "\0");
+
+                if (! $isSafeUrl && ! $isSafeRelative) {
+                    $this->report[] = [
+                        'row' => $rowNumber,
+                        'status' => 'rejected',
+                        'message' => 'image_filename contains an invalid path or URL.',
+                    ];
+
+                    continue;
+                }
+
+                $safeImage = $rawImage;
+            }
+
             Product::create([
                 'category_id' => $category->category_id,
                 'product_name' => $productName,
@@ -88,7 +113,7 @@ class ProductsImport implements ToCollection, WithHeadingRow
                 'unit_price' => (float) $price,
                 'stock_qty' => 0,
                 'lead_time_days' => (int) $leadTime,
-                'image_path' => trim((string) ($row['image_filename'] ?? '')) ?: null,
+                'image_path' => $safeImage,
                 'is_available' => (int) $isAvailable,
                 'created_at' => now(),
             ]);

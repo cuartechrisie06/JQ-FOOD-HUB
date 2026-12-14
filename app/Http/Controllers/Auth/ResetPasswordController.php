@@ -27,18 +27,27 @@ class ResetPasswordController extends Controller
         $email = Str::lower(trim((string) $request->input('email')));
         $request->merge(['email' => $email]);
 
-        $targetUser = User::with('role')->where('email', $email)->first();
-        $isStaff = $targetUser && in_array($targetUser->role?->role_name, ['Admin', 'Owner'], true);
-        $minLength = $isStaff ? 12 : 8;
-
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min($minLength)],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
         ]);
 
-        if ($targetUser && $targetUser->status !== 'Active') {
-            return back()->withErrors(['email' => 'This account is inactive and cannot reset its password.']);
+        $targetUser = User::with('role')->where('email', $email)->first();
+        $tokenIsValid = $targetUser
+            && Password::broker()->tokenExists($targetUser, (string) $request->input('token'));
+
+        // Only apply role-specific password rules after verifying the reset token so
+        // unauthenticated attackers cannot probe whether an email belongs to staff or an inactive account.
+        if (! $tokenIsValid || $targetUser->status !== 'Active') {
+            return back()->withErrors(['email' => __(Password::INVALID_TOKEN)])->onlyInput('email');
+        }
+
+        $isStaff = in_array($targetUser->role?->role_name, ['Admin', 'Owner'], true);
+        if ($isStaff) {
+            $request->validate([
+                'password' => ['required', 'confirmed', PasswordRule::min(12)],
+            ]);
         }
 
         $status = Password::reset(

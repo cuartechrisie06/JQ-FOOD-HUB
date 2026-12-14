@@ -54,7 +54,14 @@ class SecurityAndAdminQaTest extends TestCase
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
-            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+            ->assertHeader('Content-Security-Policy');
+
+        $this->withServerVariables(['HTTPS' => 'on'])
+            ->get('https://localhost/')
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
 
     public function test_deactivated_user_is_logged_out_on_next_request(): void
@@ -997,6 +1004,55 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertSame($adminRole->role_id, $this->customer->fresh()->role_id);
         $this->assertSame('Active', $this->customer->fresh()->status);
         $this->assertSame($ownerRole->role_id, $this->owner->fresh()->role_id);
+    }
+
+    public function test_password_reset_does_not_enumerate_staff_or_inactive_accounts_with_invalid_token(): void
+    {
+        $inactive = $this->makeUser('Customer', 'inactive-reset@example.com');
+        $inactive->update(['status' => 'Inactive']);
+
+        // Submitting an 8-char password with a bogus token for an Admin must return invalid-token,
+        // NOT the 12-char staff password rule (which would reveal the email belongs to staff).
+        $this->post('/reset-password', [
+            'token' => 'bogus-token-value',
+            'email' => $this->admin->email,
+            'password' => 'short123',
+            'password_confirmation' => 'short123',
+        ])->assertSessionHasErrors('email')
+            ->assertSessionDoesntHaveErrors('password');
+
+        // Submitting a bogus token for an Inactive account must return the same generic token error,
+        // NOT an account-status disclosure message.
+        $this->post('/reset-password', [
+            'token' => 'bogus-token-value',
+            'email' => $inactive->email,
+            'password' => 'validpass123',
+            'password_confirmation' => 'validpass123',
+        ])->assertSessionHasErrors([
+            'email' => __('passwords.token'),
+        ]);
+    }
+
+    public function test_product_image_url_blocks_path_traversal_and_unsafe_schemes(): void
+    {
+        $category = Category::create(['category_name' => 'Security', 'description' => null]);
+        foreach (['../../.env', '/etc/passwd', 'javascript:alert(1)', 'file:///etc/passwd'] as $unsafePath) {
+            $product = Product::create([
+                'category_id' => $category->category_id,
+                'product_name' => 'Unsafe '.md5($unsafePath),
+                'description' => null,
+                'unit' => 'pack',
+                'unit_price' => 100,
+                'stock_qty' => 5,
+                'lead_time_days' => 1,
+                'image_path' => $unsafePath,
+                'is_available' => true,
+                'created_at' => now(),
+            ]);
+
+            $this->assertFalse($product->has_image);
+            $this->assertStringContainsString('placeholder-product.svg', $product->image_url);
+        }
     }
 
     private function makeUser(string $roleName, string $email): User

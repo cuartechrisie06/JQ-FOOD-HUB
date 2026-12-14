@@ -68,7 +68,15 @@ class CustomerAccountController extends Controller
             $this->emailChangeService->initiate($user, $requestedEmail, $currentPassword);
         }
 
-        $user->update($data);
+        $profileFields = array_intersect_key($data, array_flip([
+            'full_name',
+            'phone',
+            'address',
+            'customer_type',
+            'business_name',
+        ]));
+
+        $user->update($profileFields);
 
         if ($emailChangeRequested) {
             return redirect()->route('account.edit')
