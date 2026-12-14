@@ -15,7 +15,7 @@ class CustomerOrderController extends Controller
     {
         $alerts = auth()->user()->notifications()
             ->where('is_read', false)
-            ->whereIn('type', ['Payment Rejected', 'Payment Verified', 'Booking Rejected'])
+            ->whereIn('type', ['Balance Reminder', 'Payment Rejected', 'Payment Verified', 'Booking Rejected'])
             ->latest('created_at')
             ->limit(5)
             ->get();

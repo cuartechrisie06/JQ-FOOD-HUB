@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BalanceReminderMail;
 use App\Mail\CateringBookingRejectedMail;
 use App\Mail\OrderPlacedMail;
 use App\Mail\PaymentReviewedMail;
@@ -279,5 +280,96 @@ class OrderProcessImprovementsTest extends TestCase
             ->assertOk()
             ->assertSee('Pay 50% down payment in person at our Mankilam kitchen')
             ->assertSee('Sundays are by advance reservation only');
+    }
+
+    public function test_balance_payment_reminder_manual_scheduled_and_customer_balance_proof_flow(): void
+    {
+        Mail::fake();
+
+        $tomorrowCalendar = AvailabilityCalendar::getOrCreateForDate(today()->addDay()->toDateString());
+        $order = Order::create([
+            'user_id' => $this->customer->user_id,
+            'calendar_id' => $tomorrowCalendar->calendar_id,
+            'order_type' => 'Bulk',
+            'fulfillment_method' => 'Delivery',
+            'fulfillment_time' => '12:00:00',
+            'delivery_address' => 'Mankilam, Tagum City',
+            'total_amount' => 1000,
+            'downpayment_amount' => 500,
+            'status' => 'Confirmed',
+            'notes' => null,
+            'created_at' => now(),
+        ]);
+
+        Payment::create([
+            'order_id' => $order->order_id,
+            'payment_method' => 'E-Wallet',
+            'payment_type' => 'Down Payment',
+            'amount' => 500,
+            'status' => 'Verified',
+            'submitted_at' => now(),
+            'verified_by' => $this->admin->user_id,
+            'verified_at' => now(),
+        ]);
+
+        // Scheduled command sends exactly one balance reminder for upcoming unpaid order
+        $this->artisan('orders:send-balance-reminders')->assertExitCode(0);
+        Mail::assertQueued(BalanceReminderMail::class, 1);
+
+        // Re-running scheduled command does not duplicate reminder
+        $this->artisan('orders:send-balance-reminders')->assertExitCode(0);
+        Mail::assertQueued(BalanceReminderMail::class, 1);
+
+        // Customer sees Balance Reminder alert and Balance due badge on My Orders
+        $this->actingAs($this->customer)
+            ->get(route('orders.index'))
+            ->assertOk()
+            ->assertSee('Balance Reminder:')
+            ->assertSee('Balance due: ₱500.00');
+
+        // Customer sees Remaining Balance Reminder card with GCash QR on Order Details
+        $this->actingAs($this->customer)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('Reminder: Remaining Balance Due')
+            ->assertSee('images/gcash-qr.jpg')
+            ->assertSee('Submit Balance Proof');
+
+        // Admin can also trigger a manual balance reminder from Admin Order Details
+        $this->actingAs($this->admin)
+            ->post(route('admin.orders.balance-reminder', $order))
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        Mail::assertQueued(BalanceReminderMail::class, 2);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Send Balance Reminder Email')
+            ->assertSee('Last sent');
+
+        // Customer uploads balance proof online -> creates Pending Balance payment
+        $png = UploadedFile::fake()->createWithContent(
+            'balance-receipt.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        );
+        $this->actingAs($this->customer)
+            ->post(route('payments.balance-proof', $order), [
+                'payment_method' => 'E-Wallet',
+                'reference_no' => 'GC-BAL-500',
+                'proof_image' => $png,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->order_id,
+            'payment_type' => 'Balance',
+            'payment_method' => 'E-Wallet',
+            'amount' => 500,
+            'reference_no' => 'GC-BAL-500',
+            'status' => 'Pending',
+        ]);
     }
 }

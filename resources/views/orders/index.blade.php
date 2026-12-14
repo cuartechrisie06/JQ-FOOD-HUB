@@ -14,6 +14,7 @@
                 $alertStyle = match ($alert->type) {
                     'Payment Rejected', 'Booking Rejected' => 'alert-danger',
                     'Payment Verified' => 'alert-success',
+                    'Balance Reminder' => 'alert-warning',
                     default => 'alert-info',
                 };
             @endphp
@@ -128,7 +129,16 @@
                                 </span>
                             </td>
                             <td class="fw-bold text-danger text-nowrap">
-                                ₱{{ number_format($order->total_amount, 2) }}
+                                @php
+                                    $rowVerifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+                                    $rowRemaining = max(0.0, round((float) $order->total_amount - $rowVerifiedPaid, 2));
+                                @endphp
+                                <div>₱{{ number_format($order->total_amount, 2) }}</div>
+                                @if(! in_array($order->status, ['Cancelled', 'Completed'], true) && $rowVerifiedPaid > 0 && $rowRemaining > 0)
+                                    <div class="small fw-semibold text-warning-emphasis mt-1">
+                                        <i class="bi bi-bell-fill me-1" aria-hidden="true"></i>Balance due: ₱{{ number_format($rowRemaining, 2) }}
+                                    </div>
+                                @endif
                             </td>
                             <td>
                                 @php

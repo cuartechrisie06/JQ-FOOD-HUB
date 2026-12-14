@@ -4,6 +4,8 @@
     $ref = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
     $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
     $remainingBalance = max(0, round((float) $order->total_amount - $verifiedPaid, 2));
+    $hasOpenPayment = $order->payments->contains(fn ($p) => in_array($p->status, ['Pending', 'Rejected'], true));
+    $showBalanceReminder = ! $orderClosed && $remainingBalance > 0 && $verifiedPaid > 0 && ! $hasOpenPayment;
 @endphp
 
 <div class="card mb-4 border-0 bg-light">
@@ -30,6 +32,79 @@
         </div>
     </div>
 </div>
+
+@if($showBalanceReminder)
+    <div class="card mb-4 border-warning">
+        <div class="card-header bg-warning-subtle py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h2 class="h5 fw-bold text-dark mb-0">
+                    <i class="bi bi-bell-fill text-danger me-1" aria-hidden="true"></i> Reminder: Remaining Balance Due
+                </h2>
+                <div class="small text-muted">
+                    Due on <strong>{{ $order->calendar->slot_date->format('D, M j, Y') }}</strong>
+                    @if($order->fulfillment_time) at {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}@endif
+                    ({{ $order->fulfillment_method }})
+                </div>
+            </div>
+            <span class="badge-status badge-warning">Balance: ₱{{ number_format($remainingBalance, 2) }}</span>
+        </div>
+        <div class="card-body">
+            <p class="small text-secondary mb-3">
+                Your down payment has been verified! Please remember to settle the remaining balance of
+                <strong class="text-danger">₱{{ number_format($remainingBalance, 2) }}</strong>
+                via <strong>Cash</strong> upon {{ strtolower($order->fulfillment_method) }}, or pay ahead via <strong>{{ $pay['ewallet_name'] ?? 'GCash' }}</strong> below.
+            </p>
+
+            @if($errors->has('balance_payment'))
+                <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first('balance_payment') }}</div>
+            @endif
+
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    @include('orders._gcash-qr', [
+                        'pay' => $pay,
+                        'paymentLabel' => 'Remaining balance',
+                        'amountToPay' => $remainingBalance,
+                        'orderRef' => $ref,
+                        'stacked' => true,
+                    ])
+                </div>
+                <div class="col-lg-7">
+                    <h3 class="h6 fw-bold mb-2">Settling balance via {{ $pay['ewallet_name'] ?? 'GCash' }} / Bank Transfer?</h3>
+                    <p class="small text-muted mb-3">Optional — upload your receipt below if paying online ahead of time. Skip this if paying Cash on your scheduled date.</p>
+                    <form method="POST" action="{{ route('payments.balance-proof', $order) }}" enctype="multipart/form-data" data-once>
+                        @csrf
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="balance_pay_method">Payment method</label>
+                                <select class="form-select" id="balance_pay_method" name="payment_method" required>
+                                    <option value="E-Wallet" @selected(old('payment_method', 'E-Wallet') === 'E-Wallet')>{{ $pay['ewallet_name'] ?? 'GCash' }}</option>
+                                    <option value="Bank Transfer" @selected(old('payment_method') === 'Bank Transfer')>Bank Transfer</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="balance_reference_no">Reference no. <span class="text-muted fw-normal">(optional)</span></label>
+                                <input class="form-control" id="balance_reference_no" name="reference_no" maxlength="50" value="{{ old('reference_no') }}" placeholder="e.g. 1234 567 890">
+                            </div>
+                            <div class="col-12" data-image-upload-wrap>
+                                <label class="form-label" for="balance_proof_image">Balance payment proof <span class="text-danger">*</span></label>
+                                <input class="form-control @error('proof_image') is-invalid @enderror" type="file" id="balance_proof_image" name="proof_image" accept="image/png,image/jpeg,image/webp" data-image-input required>
+                                @error('proof_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <div class="form-text">Screenshot or photo of your receipt (JPG, PNG or WEBP, up to 4 MB).</div>
+                                <img data-image-preview class="img-preview d-none mt-2" src="" alt="Selected balance payment proof preview">
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-jq" type="submit">
+                                    <i class="bi bi-upload me-1" aria-hidden="true"></i> Submit Balance Proof
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
 
 @foreach($order->payments as $payment)
     @php

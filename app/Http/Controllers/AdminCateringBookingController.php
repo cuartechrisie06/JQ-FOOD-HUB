@@ -97,7 +97,7 @@ class AdminCateringBookingController extends Controller
             Payment::create([
                 'order_id' => $order->order_id,
                 'verified_by' => null,
-                'payment_method' => 'Cash',
+                'payment_method' => 'E-Wallet',
                 'payment_type' => 'Down Payment',
                 'amount' => $order->downpayment_amount,
                 'reference_no' => null,

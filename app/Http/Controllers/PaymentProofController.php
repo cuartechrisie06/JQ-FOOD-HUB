@@ -118,4 +118,74 @@ class PaymentProofController extends Controller
 
         return back()->with('status', 'Payment details sent. We will review them shortly.');
     }
+
+    /**
+     * Customer submits online proof for the remaining balance on an order
+     * whose down payment has already been verified.
+     */
+    public function storeBalance(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless($order->user_id === auth()->id(), 404);
+
+        $validated = $request->validate([
+            'payment_method' => ['required', Rule::in(['E-Wallet', 'Bank Transfer'])],
+            'reference_no' => ['nullable', 'string', 'max:50'],
+            'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'proof_image.required' => 'Please upload a screenshot or photo of your balance payment.',
+            'proof_image.image' => 'The proof must be an image (JPG, PNG or WEBP).',
+            'proof_image.max' => 'The proof image may not be larger than 4 MB.',
+        ]);
+
+        try {
+            DB::transaction(function () use ($request, $order, $validated) {
+                $lockedOrder = Order::where('order_id', $order->order_id)->lockForUpdate()->firstOrFail();
+
+                if (in_array($lockedOrder->status, ['Cancelled', 'Completed'], true)) {
+                    throw ValidationException::withMessages([
+                        'balance_payment' => 'Balance payments can no longer be submitted for this order.',
+                    ]);
+                }
+
+                if ($lockedOrder->payments()->whereIn('status', ['Pending', 'Rejected'])->exists()) {
+                    throw ValidationException::withMessages([
+                        'balance_payment' => 'Please use the existing pending payment section below to upload your proof.',
+                    ]);
+                }
+
+                $verifiedPaid = (float) $lockedOrder->payments()->where('status', 'Verified')->sum('amount');
+                $remaining = max(0.0, round((float) $lockedOrder->total_amount - $verifiedPaid, 2));
+                if ($remaining <= 0) {
+                    throw ValidationException::withMessages([
+                        'balance_payment' => 'This order is already paid in full.',
+                    ]);
+                }
+
+                $path = $request->file('proof_image')->store('payment-proofs', 'local');
+                $referenceNo = isset($validated['reference_no']) && trim($validated['reference_no']) !== ''
+                    ? trim($validated['reference_no'])
+                    : null;
+
+                Payment::create([
+                    'order_id' => $lockedOrder->order_id,
+                    'verified_by' => null,
+                    'payment_method' => $validated['payment_method'],
+                    'payment_type' => 'Balance',
+                    'amount' => $remaining,
+                    'reference_no' => $referenceNo,
+                    'proof_image' => $path,
+                    'status' => 'Pending',
+                    'rejection_reason' => null,
+                    'submitted_at' => now(),
+                    'verified_at' => null,
+                ]);
+            });
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
+
+        app(OrderNotificationService::class)->notifyAdminsOfPendingPayment($order);
+
+        return back()->with('status', 'Balance payment proof sent. We will verify it shortly.');
+    }
 }

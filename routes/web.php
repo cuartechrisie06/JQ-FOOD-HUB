@@ -82,6 +82,7 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/confirmation', [CustomerOrderController::class, 'confirmation'])->name('orders.confirmation');
     Route::patch('/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/balance-proof', [PaymentProofController::class, 'storeBalance'])->middleware('throttle:10,1')->name('payments.balance-proof');
     Route::post('/orders/{order}/payments/{payment}/proof', [PaymentProofController::class, 'store'])->middleware('throttle:10,1')->name('payments.proof');
 
     Route::get('/account', [CustomerAccountController::class, 'edit'])->name('account.edit');
@@ -140,6 +141,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/orders/{order}/print', [AdminOrderController::class, 'printSlip'])->name('admin.orders.print');
     Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('admin.orders.status');
     Route::post('/orders/{order}/balance-payment', [AdminPaymentController::class, 'recordBalance'])->name('admin.orders.balance-payment');
+    Route::post('/orders/{order}/balance-reminder', [AdminPaymentController::class, 'sendBalanceReminder'])->name('admin.orders.balance-reminder');
     Route::patch('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('admin.payments.verify');
     Route::patch('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('admin.payments.reject');
     Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications.index');

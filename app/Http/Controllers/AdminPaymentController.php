@@ -78,6 +78,23 @@ class AdminPaymentController extends Controller
 
         return back()->with('status', 'Balance payment recorded and verified.');
     }
+
+    public function sendBalanceReminder(Order $order): RedirectResponse
+    {
+        if ($order->status === 'Cancelled') {
+            return back()->with('error', 'Cannot send a balance reminder for a cancelled order.');
+        }
+
+        $sent = app(OrderNotificationService::class)->sendBalanceReminder($order);
+        if (! $sent) {
+            return back()->with('error', 'This order has no remaining balance.');
+        }
+
+        $order->loadMissing('user');
+
+        return back()->with('status', "Balance payment reminder sent to {$order->user->full_name}.");
+    }
+
     public function verify(Payment $payment): RedirectResponse
     {
         try {

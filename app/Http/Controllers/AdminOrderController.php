@@ -117,12 +117,17 @@ class AdminOrderController extends Controller
         $order->load(['user', 'calendar', 'items.product', 'items.foodPackage', 'payments.verifier', 'booking.foodPackage']);
         $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
         $remainingBalance = max(0.0, round((float) $order->total_amount - $verifiedPaid, 2));
+        $lastBalanceReminder = $order->notifications()
+            ->where('type', 'Balance Reminder')
+            ->latest('created_at')
+            ->first();
 
         return view('admin.orders.show', [
             'order' => $order,
             'transitions' => app(OrderStatusService::class),
             'verifiedPaid' => $verifiedPaid,
             'remainingBalance' => $remainingBalance,
+            'lastBalanceReminder' => $lastBalanceReminder,
         ]);
     }
 

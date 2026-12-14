@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\BalanceReminderMail;
 use App\Mail\CateringBookingRejectedMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OrderPlacedMail;
@@ -52,6 +53,41 @@ class OrderNotificationService
         if ($order->user?->email) {
             Mail::to($order->user->email)->queue(new OrderPlacedMail($order));
         }
+    }
+
+    public function sendBalanceReminder(Order $order): bool
+    {
+        $order->loadMissing(['user', 'calendar', 'payments']);
+        if ($order->status === 'Cancelled') {
+            return false;
+        }
+
+        $verifiedPaid = (float) $order->payments()->where('status', 'Verified')->sum('amount');
+        $remaining = max(0.0, round((float) $order->total_amount - $verifiedPaid, 2));
+        if ($remaining <= 0) {
+            return false;
+        }
+
+        $ref = 'JQ-'.str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+        $dateLabel = $order->calendar?->slot_date?->format('M j, Y') ?? 'your scheduled date';
+        $message = "Reminder: remaining balance of ₱".number_format($remaining, 2)." for order {$ref} is due on {$dateLabel}.";
+
+        $notification = Notification::create([
+            'user_id' => $order->user_id,
+            'order_id' => $order->order_id,
+            'type' => 'Balance Reminder',
+            'message' => Str::limit($message, 250),
+            'is_read' => false,
+            'email_sent' => false,
+            'created_at' => now(),
+        ]);
+
+        if ($order->user?->email) {
+            Mail::to($order->user->email)->queue(new BalanceReminderMail($order, $verifiedPaid, $remaining));
+            $notification->update(['email_sent' => true]);
+        }
+
+        return true;
     }
 
     public function notifyAdminsOfCateringBooking(CateringBooking $booking): void

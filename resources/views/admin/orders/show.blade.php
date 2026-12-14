@@ -267,6 +267,19 @@
                             <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Record &amp; Verify Payment
                         </button>
                     </form>
+
+                    <hr class="my-3">
+                    <form method="POST" action="{{ route('admin.orders.balance-reminder', $order) }}" class="d-grid gap-1" data-once>
+                        @csrf
+                        <button class="btn btn-sm btn-outline-dark" type="submit">
+                            <i class="bi bi-bell me-1" aria-hidden="true"></i> Send Balance Reminder Email
+                        </button>
+                        @if(! empty($lastBalanceReminder))
+                            <div class="small text-muted text-center">
+                                Last sent {{ $lastBalanceReminder->created_at->format('M j, Y g:i A') }}
+                            </div>
+                        @endif
+                    </form>
                 </div>
             </div>
         @endif
