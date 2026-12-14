@@ -145,7 +145,7 @@
                 <p class="text-white-50 mb-0">Crispy, homemade lumpia and catering packages across Tagum City and the Davao Region.</p>
             </div>
             <div class="col-md-6 col-lg-5 text-md-end">
-                <nav aria-label="Footer" class="d-flex flex-wrap gap-3 justify-content-md-end mb-3">
+                <nav aria-label="Footer" class="footer-nav-grid justify-content-md-end mb-3">
                     <a href="{{ route('home') }}" class="footer-link text-nowrap">Home</a>
                     <a href="{{ route('menu.index') }}" class="footer-link text-nowrap">Menu</a>
                     <a href="{{ route('reviews') }}" class="footer-link text-nowrap">Reviews</a>

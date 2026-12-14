@@ -60,13 +60,13 @@
         <div class="col-sm-6 col-xl-3">
             <a class="text-decoration-none" href="{{ $stat['url'] }}">
                 <div class="card h-100 card-hover p-3 {{ $stat['border'] }}">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="min-w-0">
                             <div class="text-muted small fw-semibold mb-1">{{ $stat['label'] }}</div>
-                            <div class="fs-3 fw-extrabold text-dark">{{ $stat['value'] }}</div>
+                            <div class="fs-4 fs-md-3 fw-extrabold text-dark lh-sm">{{ $stat['value'] }}</div>
                         </div>
                         <div class="stat-icon {{ $stat['color'] }}">
-                            <i class="bi {{ $stat['icon'] }} fs-4" aria-hidden="true"></i>
+                            <i class="bi {{ $stat['icon'] }} fs-5 fs-md-4" aria-hidden="true"></i>
                         </div>
                     </div>
                 </div>
@@ -78,29 +78,29 @@
 <div class="row g-3 mb-4">
     <div class="col-sm-6">
         <a class="text-decoration-none" href="{{ route('admin.orders.index', ['tab' => 'catering', 'booking_status' => 'Pending']) }}">
-            <div class="card card-hover p-3 d-flex flex-row align-items-center justify-content-between gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar2-heart fs-4" aria-hidden="true"></i></div>
+            <div class="card card-hover p-3 d-flex flex-wrap flex-row align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar2-heart fs-5" aria-hidden="true"></i></div>
                     <div>
                         <div class="text-muted small fw-semibold">Pending Catering Requests</div>
-                        <div class="fs-4 fw-extrabold text-dark">{{ $pendingCateringBookings }}</div>
+                        <div class="fs-4 fw-extrabold text-dark lh-sm">{{ $pendingCateringBookings }}</div>
                     </div>
                 </div>
-                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0">Review <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0 ms-auto">Review <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             </div>
         </a>
     </div>
     <div class="col-sm-6">
         <a class="text-decoration-none" href="{{ route('admin.reviews.index', ['status' => 'Pending']) }}">
-            <div class="card card-hover p-3 d-flex flex-row align-items-center justify-content-between gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-chat-left-heart fs-4" aria-hidden="true"></i></div>
+            <div class="card card-hover p-3 d-flex flex-wrap flex-row align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-chat-left-heart fs-5" aria-hidden="true"></i></div>
                     <div>
                         <div class="text-muted small fw-semibold">Reviews Awaiting Moderation</div>
-                        <div class="fs-4 fw-extrabold text-dark">{{ $pendingReviews }}</div>
+                        <div class="fs-4 fw-extrabold text-dark lh-sm">{{ $pendingReviews }}</div>
                     </div>
                 </div>
-                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0">Moderate <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0 ms-auto">Moderate <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             </div>
         </a>
     </div>
@@ -108,13 +108,13 @@
 
 <!-- Sales Analytics Chart -->
 <div class="card mb-4">
-    <div class="card-body p-4">
-        <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="card-body p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
             <div>
-                <h2 class="h5 fw-bold text-dark mb-0">Verified Sales — Last 7 Days</h2>
+                <h2 class="h5 fw-bold text-dark mb-1">Verified Sales — Last 7 Days</h2>
                 <div class="small text-muted">Daily completed and confirmed order revenue in Philippine Pesos</div>
             </div>
-            <span class="badge bg-light text-secondary border px-3 py-2 small">
+            <span class="badge bg-light text-secondary border px-3 py-2 small text-nowrap">
                 <i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Weekly Trend
             </span>
         </div>
@@ -187,7 +187,27 @@
             View All <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
         </a>
     </div>
-    <div class="table-responsive">
+    <div class="d-md-none">
+        @forelse($recentOrders as $order)
+            <a href="{{ route('admin.orders.show', $order) }}" class="mobile-admin-card d-block text-decoration-none text-dark">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                    <span class="fw-bold"><i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i>JQ-{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</span>
+                    @include('partials.status-badge', ['status' => $order->status])
+                </div>
+                <div class="fw-semibold small text-dark">{{ $order->user->full_name }}</div>
+                <div class="d-flex justify-content-between align-items-center small text-muted mt-1">
+                    <span>{{ $order->calendar->slot_date->format('M j, Y') }}</span>
+                    <span class="fw-bold text-danger">₱{{ number_format((float) $order->total_amount, 2) }}</span>
+                </div>
+            </a>
+        @empty
+            <div class="text-center text-muted py-5 px-3">
+                <i class="bi bi-inbox fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                No orders recorded yet.
+            </div>
+        @endforelse
+    </div>
+    <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle mb-0">
             <thead class="bg-light">
                 <tr>

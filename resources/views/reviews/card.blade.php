@@ -1,6 +1,6 @@
 <article class="card h-100 card-hover border-0 shadow-sm p-3">
     <div class="card-body p-2 d-flex flex-column">
-        <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
             <div class="d-flex text-warning gap-1" aria-label="Rated {{ $review->rating }} out of 5">
                 @for($star = 1; $star <= 5; $star++)
                     <i class="bi {{ $star <= $review->rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary opacity-25' }}" aria-hidden="true"></i>

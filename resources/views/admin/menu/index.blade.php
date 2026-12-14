@@ -7,15 +7,15 @@
         <h1 class="h3 mb-1">Menu</h1>
         <p class="text-muted mb-0">Manage individually sold products and catering packages in one place.</p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a class="btn btn-sm btn-outline-secondary" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
-            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View Storefront
+    <div class="d-flex flex-wrap align-items-center gap-2 admin-header-actions">
+        <a class="btn btn-sm btn-outline-secondary flex-grow-1 flex-sm-grow-0" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Storefront
         </a>
-        <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
+        <button class="btn btn-sm btn-outline-dark flex-grow-1 flex-sm-grow-0" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
             <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Import CSV
         </button>
-        <div class="dropdown">
-            <button class="btn btn-sm btn-jq dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="dropdown flex-grow-1 flex-sm-grow-0">
+            <button class="btn btn-sm btn-jq dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Menu Item
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1">
@@ -88,7 +88,7 @@
         <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="col-md-{{ $type === 'products' ? '5' : '4' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
-            <input class="form-control" id="search" name="search" value="{{ $search }}" placeholder="{{ $type === 'packages' ? 'Name, group, or dish (e.g. Beef Broccoli)' : 'Name or description' }}">
+            <input class="form-control" id="search" name="search" value="{{ $search }}" placeholder="{{ $type === 'packages' ? 'Name, group, or dish...' : 'Name or description' }}">
         </div>
 
         @if($type === 'products')
@@ -133,7 +133,68 @@
 </div></div>
 
 @if($type === 'products')
-    <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <div class="card overflow-hidden">
+        <div class="d-md-none">
+            @forelse($products as $product)
+                <div class="mobile-admin-card">
+                    <div class="d-flex gap-3 align-items-start mb-2">
+                        <img src="{{ $product->image_url }}" alt="" class="rounded-2 border flex-shrink-0" style="width:64px;height:48px;object-fit:cover">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark">{{ $product->product_name }}</div>
+                                <span class="badge-status {{ $product->is_available ? 'badge-success' : 'badge-secondary' }}">
+                                    {{ $product->is_available ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+                            <div class="small text-muted">
+                                {{ $product->category?->category_name ?? '—' }} &middot; {{ $product->lead_time_days }}d lead
+                                @if($product->hasVariantOptions())
+                                    &middot; {{ implode(' / ', $product->normalizedVariantOptions()) }}
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small mb-2">
+                        @if($product->hasPriceOptions())
+                            @foreach($product->normalizedPriceOptions() as $opt)
+                                <span class="badge bg-light text-dark border me-1 mb-1">{{ $opt['label'] }}: ₱{{ number_format($opt['price'], 2) }}</span>
+                            @endforeach
+                        @else
+                            <span class="fw-bold text-danger">₱{{ number_format($product->unit_price, 2) }}</span>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="d-flex align-items-center gap-2 mb-3" data-once>
+                        @csrf @method('PATCH')
+                        <label class="small text-muted mb-0" for="mobile-stock-{{ $product->product_id }}">Stock:</label>
+                        <input id="mobile-stock-{{ $product->product_id }}" type="number" name="stock_qty" min="0" max="99999" value="{{ $product->stock_qty }}" class="form-control form-control-sm text-center" style="width: 84px;" required>
+                        <button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
+                        @if($product->stock_qty <= 0)
+                            <span class="badge text-bg-danger">Out</span>
+                        @elseif($product->stock_qty <= 10)
+                            <span class="badge text-bg-warning">Low</span>
+                        @endif
+                    </form>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-outline-dark flex-grow-1" href="{{ route('admin.products.edit', $product) }}">Edit</a>
+                        <form class="flex-grow-1" method="POST" action="{{ route('products.toggle', $product) }}">
+                            @csrf @method('PATCH')
+                            <button class="btn btn-sm w-100 {{ $product->is_available ? 'btn-outline-secondary' : 'btn-outline-success' }}">
+                                {{ $product->is_available ? 'Deactivate' : 'Activate' }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" data-confirm="Permanently delete '{{ $product->product_name }}'? This cannot be undone." data-confirm-label="Yes, delete" data-once>
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ $product->product_name }}">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <div class="text-center text-muted py-5 px-3">No products found.</div>
+            @endforelse
+        </div>
+        <div class="table-responsive d-none d-md-block"><table class="table align-middle mb-0">
         <thead>
             <tr>
                 <th>Photo</th>
@@ -224,7 +285,53 @@
     </table></div></div>
     <div class="mt-4 d-flex justify-content-center">{{ $products->links() }}</div>
 @else
-    <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+    <div class="card overflow-hidden">
+        <div class="d-md-none">
+            @forelse($packages as $package)
+                <div class="mobile-admin-card">
+                    <div class="d-flex gap-3 align-items-start mb-2">
+                        <img src="{{ $package->image_url }}" alt="" class="rounded-2 border flex-shrink-0" style="width:64px;height:48px;object-fit:cover">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-bold text-dark">{{ $package->package_name }}</div>
+                                <span class="badge-status {{ $package->is_available ? 'badge-success' : 'badge-secondary' }}">
+                                    {{ $package->is_available ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <span class="badge {{ $package->isPerPax() ? 'text-bg-info' : 'text-bg-secondary' }}">{{ $package->pricing_type }}</span>
+                                <span class="badge text-bg-light border">{{ $package->items_count }} items</span>
+                                @if($package->freebie)
+                                    <span class="badge text-bg-warning"><i class="bi bi-gift" aria-hidden="true"></i> {{ $package->freebie }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center bg-light rounded-3 px-3 py-2 mb-3 small">
+                        <span class="text-muted">{{ $package->event_type }}</span>
+                        <span class="fw-bold text-danger">₱{{ number_format($package->price, 2) }}@if($package->isPerPax())<span class="fw-normal text-muted">/pax</span>@endif</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-outline-dark flex-grow-1" href="{{ route('admin.packages.edit', $package) }}">Edit</a>
+                        <form class="flex-grow-1" method="POST" action="{{ route('packages.toggle', $package) }}">
+                            @csrf @method('PATCH')
+                            <button class="btn btn-sm w-100 {{ $package->is_available ? 'btn-outline-secondary' : 'btn-outline-success' }}">
+                                {{ $package->is_available ? 'Deactivate' : 'Activate' }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" data-confirm="Permanently delete '{{ $package->package_name }}'? This cannot be undone." data-confirm-label="Yes, delete" data-once>
+                            @csrf @method('DELETE')
+                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete {{ $package->package_name }}">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <div class="text-center text-muted py-4 px-3">No packages found.</div>
+            @endforelse
+        </div>
+        <div class="table-responsive d-none d-md-block"><table class="table align-middle mb-0">
         <thead>
             <tr>
                 <th>Photo</th>

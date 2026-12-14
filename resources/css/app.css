@@ -255,7 +255,16 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     position: relative;
     overflow: hidden;
 }
-@media (max-width: 575.98px) { .hero-canva { padding: 2rem 1.25rem; box-shadow: 4px 4px 0 var(--jq-black); } }
+@media (max-width: 575.98px) {
+    .hero-canva {
+        padding: 1.65rem 1.2rem;
+        border-width: 2px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+    }
+    .hero-canva h1 { font-size: 1.9rem; }
+    .hero-canva p.lead { font-size: 1rem; }
+    .spotlight-card { border-width: 1.5px; }
+}
 
 .hero-tag {
     background: var(--jq-black);
@@ -526,6 +535,7 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
     appearance: none !important;
+    min-height: 44px;
     padding-left: 0.75rem;
     padding-right: 2.25rem;
     line-height: 1.45;
@@ -537,6 +547,7 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     background-size: 14px 10px;
 }
 .form-select-sm:not([multiple]):not([size]) {
+    min-height: 36px;
     padding-left: 0.6rem;
     padding-right: 1.9rem;
     background-image: var(--bs-form-select-bg-img);
@@ -545,6 +556,9 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     background-size: 13px 9px;
 }
 select.form-select::-ms-expand {
+    display: none;
+}
+select.form-select::picker-icon {
     display: none;
 }
 
@@ -583,6 +597,18 @@ input[type="password"]::-ms-clear {
 .footer-jq { background: var(--jq-black); color: #fff; border-top: 4px solid var(--jq-yellow); margin-top: auto; }
 .footer-jq a.footer-link { color: rgba(255, 255, 255, 0.78); font-weight: 600; text-decoration: none; }
 .footer-jq a.footer-link:hover { color: var(--jq-yellow); text-decoration: underline; }
+.footer-nav-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+@media (max-width: 575.98px) {
+    .footer-nav-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem 1rem;
+    }
+}
 
 /* ==========================================================================
    ADMIN
@@ -654,8 +680,28 @@ fieldset.card legend { font-size: inherit; }
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 @media (max-width: 991.98px) {
-    .menu-tabs-list > li { flex: 1 1 auto; }
-    .menu-tab { width: 100%; justify-content: center; padding: 0.48rem 0.65rem; font-size: 0.84rem; }
+    .menu-tabs-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        padding: 0.45rem;
+    }
+    .menu-tabs-list > li { min-width: 0; }
+    .menu-tabs-list > li:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+    .menu-tab {
+        width: 100%;
+        min-height: 44px;
+        justify-content: center;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.84rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+    .menu-tab.active {
+        border-color: var(--jq-black);
+    }
 }
 .menu-tab:hover { background: var(--jq-yellow-light); color: var(--jq-black); }
 .menu-tab:focus-visible { outline: none; box-shadow: var(--jq-focus); }
@@ -779,14 +825,23 @@ fieldset.card legend { font-size: inherit; }
     }
 
     .btn:not(.btn-link), .btn-jq, .btn-jq-dark, .btn-jq-gold, .btn-jq-outline {
-        min-height: 40px;
+        min-height: 42px;
     }
     .btn-sm:not(.btn-link) {
-        min-height: 36px;
+        min-height: 38px;
+    }
+    .option-pill span {
+        min-height: 42px;
+        padding: 0.48rem 0.8rem;
+        font-size: 0.84rem;
+    }
+    .stat-icon {
+        width: 44px;
+        height: 44px;
     }
 
     .card-body {
-        padding: 1.1rem;
+        padding: 1.15rem;
     }
 
     #admin-calendar .fc-toolbar {
@@ -829,5 +884,33 @@ fieldset.card legend { font-size: inherit; }
         flex-direction: column;
         gap: 2px;
         padding: 0 2px;
+    }
+    #admin-calendar .fc-daygrid-more-link {
+        font-size: 0.62rem;
+        font-weight: 700;
+        padding: 0 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        display: block;
+    }
+}
+
+/* ---- Mobile Admin Cards (replace cramped wide tables below md) ---- */
+.mobile-admin-card {
+    padding: 1rem 1.05rem;
+    border-bottom: 1px solid var(--jq-border);
+    background: #fff;
+}
+.mobile-admin-card:last-child {
+    border-bottom: 0;
+}
+.admin-header-actions {
+    width: 100%;
+}
+@media (min-width: 576px) {
+    .admin-header-actions {
+        width: auto;
     }
 }

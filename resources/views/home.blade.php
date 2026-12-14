@@ -11,7 +11,7 @@
 @endphp
 
 {{-- Hero: the single bold element on the site --}}
-<div class="hero-canva mb-5">
+<div class="hero-canva mb-4 mb-md-5">
     <div class="row align-items-center g-4">
         <div class="col-lg-7">
             <span class="hero-tag">
@@ -23,7 +23,7 @@
             <p class="lead mb-4 col-lg-11">
                 Handmade lumpia rolls, packed meals, and full-service catering packages for family meals, birthdays, meetings, and gatherings across Davao Region.
             </p>
-            <div class="d-flex flex-wrap gap-3">
+            <div class="d-grid d-sm-flex flex-wrap gap-2 gap-sm-3">
                 <a class="btn btn-jq btn-lg px-4" href="{{ route('menu.index', ['tab' => 'lumpias']) }}">
                     <i class="bi bi-bag-check-fill" aria-hidden="true"></i> Order Fresh Lumpia
                 </a>
@@ -109,12 +109,12 @@
 
 {{-- Best sellers --}}
 <section class="mb-5" aria-labelledby="best-sellers-heading">
-    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-start align-items-sm-end mb-4 gap-3">
         <div>
             <p class="small fw-bold text-danger mb-1"><i class="bi bi-fire" aria-hidden="true"></i> Most popular</p>
             <h2 class="h3 fw-extrabold mb-0" id="best-sellers-heading">Best Sellers</h2>
         </div>
-        <a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-dark rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-bold">
+        <a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-dark rounded-pill px-3 d-inline-flex align-items-center gap-1 fw-bold text-nowrap">
             View all products <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
     </div>
@@ -148,7 +148,7 @@
                     <p class="text-white-50 lead mb-4">
                         Customizable catering packages for birthdays, office meetings, and weddings, with flexible guest capacity across Tagum City and Davao Region.
                     </p>
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-grid d-sm-flex flex-wrap gap-2">
                         <a href="{{ route('menu.index', ['tab' => 'packages']) }}" class="btn btn-jq-gold px-4">
                             <i class="bi bi-boxes" aria-hidden="true"></i> Explore Packages
                         </a>

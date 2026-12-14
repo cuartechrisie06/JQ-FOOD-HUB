@@ -54,8 +54,8 @@
                     <input class="form-control" type="date" id="booking-date" name="date" value="{{ request('date') }}">
                 </div>
                 <div class="col-lg-4">
-                    <label class="form-label" for="booking-search">Search customer, event, or package</label>
-                    <input class="form-control" type="search" id="booking-search" name="search" value="{{ request('search') }}" placeholder="Customer name, birthday, package...">
+                    <label class="form-label" for="booking-search">Search requests</label>
+                    <input class="form-control" type="search" id="booking-search" name="search" value="{{ request('search') }}" placeholder="Customer, event, or package...">
                 </div>
                 <div class="col-lg-2 d-grid">
                     <button class="btn btn-jq" type="submit"><i class="bi bi-funnel-fill me-1" aria-hidden="true"></i> Filter</button>
@@ -73,7 +73,61 @@
     </div>
 
     <div class="card overflow-hidden mb-3">
-        <div class="table-responsive">
+        <div class="d-md-none">
+            @forelse($bookings as $booking)
+                <div class="mobile-admin-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <div class="fw-bold text-dark">{{ $booking->foodPackage->package_name }}</div>
+                            <div class="small text-muted">{{ $booking->user->full_name }} &middot; {{ $booking->user->phone }}</div>
+                        </div>
+                        @include('partials.status-badge', ['status' => $booking->status])
+                    </div>
+                    <div class="small text-dark mb-1">
+                        <i class="bi bi-calendar-event text-danger me-1" aria-hidden="true"></i>
+                        <strong>{{ $booking->calendar->slot_date->format('M j, Y') }}</strong> &middot; {{ \Illuminate\Support\Carbon::parse($booking->event_time)->format('g:i A') }}
+                    </div>
+                    <div class="small text-muted mb-2">
+                        {{ $booking->event_type }} &middot; {{ $booking->guest_count }} pax &middot; {{ $booking->event_location }}
+                        @if($booking->drink_option) &middot; {{ $booking->drink_option }}@endif
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center bg-light rounded-3 px-3 py-2 mb-3 small">
+                        <span class="text-muted">Estimate / 50% DP</span>
+                        <span class="fw-bold text-danger">₱{{ number_format($booking->computeTotal(), 2) }} <span class="text-muted fw-normal">(DP ₱{{ number_format($booking->computeDownpayment(), 2) }})</span></span>
+                    </div>
+                    @if($booking->order)
+                        <div class="mb-2">
+                            <a class="small fw-semibold text-decoration-none" href="{{ route('admin.orders.show', $booking->order) }}">
+                                Order JQ-{{ str_pad((string) $booking->order_id, 4, '0', STR_PAD_LEFT) }} &rarr;
+                            </a>
+                        </div>
+                    @endif
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-outline-dark flex-grow-1" href="{{ route('admin.catering-bookings.show', $booking) }}">Details</a>
+                        @if($booking->status === 'Pending' && ! $booking->order_id)
+                            <form class="flex-grow-1" method="POST" action="{{ route('admin.catering-bookings.confirm', $booking) }}" data-confirm="Approve this catering request and create its order?" data-confirm-label="Yes, approve" data-once>
+                                @csrf @method('PATCH')
+                                <button class="btn btn-sm btn-jq w-100" type="submit">Approve</button>
+                            </form>
+                            <button class="btn btn-sm btn-outline-danger flex-grow-1"
+                                    type="button"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#rejectBookingModal"
+                                    data-reject-booking-action="{{ route('admin.catering-bookings.reject', $booking) }}"
+                                    data-reject-booking-label="{{ $booking->foodPackage?->package_name ?? 'this catering request' }} ({{ $booking->user?->full_name ?? 'Customer' }})">
+                                Reject
+                            </button>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="text-center text-muted py-5 px-3">
+                    <i class="bi bi-calendar2-x fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                    No catering requests match your filters.
+                </div>
+            @endforelse
+        </div>
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
@@ -252,7 +306,123 @@
     </div>
 
     <div class="card overflow-hidden mb-3">
-        <div class="table-responsive">
+        <div class="d-md-none">
+            @forelse($orders as $order)
+                @php
+                    $mRef = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
+                    $mAllowed = collect($transitions->allowedTransitions($order));
+                    $mForward = $mAllowed->reject(fn ($s) => $s === 'Cancelled')->values();
+                    $mCanCancel = $mAllowed->contains('Cancelled');
+                    [$mPayLabel, $mPayClass] = match (true) {
+                        $order->payments->contains('status', 'Pending') => ['Pending review', 'badge-warning'],
+                        $order->payments->contains('status', 'Verified') => ['Verified', 'badge-success'],
+                        $order->payments->contains('status', 'Rejected') => ['Rejected', 'badge-danger'],
+                        default => ['No payment yet', 'badge-secondary'],
+                    };
+                    $mVerifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+                    $mBalance = max(0, round((float) $order->total_amount - $mVerifiedPaid, 2));
+                @endphp
+                <div class="mobile-admin-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <a href="{{ route('admin.orders.show', $order) }}" class="fw-bold text-dark text-decoration-none hover-red">
+                                <i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i>{{ $mRef }}
+                            </a>
+                            <span class="badge bg-light text-secondary border small ms-1">{{ $order->order_type }}</span>
+                        </div>
+                        @include('partials.status-badge', ['status' => $order->status])
+                    </div>
+                    <div class="fw-semibold small text-dark">{{ $order->user->full_name }}</div>
+                    <div class="small text-muted mb-2">
+                        {{ $order->calendar->slot_date->format('M j, Y') }}@if($order->fulfillment_time) &middot; {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}@endif &middot; {{ $order->fulfillment_method }}
+                    </div>
+                    @if($order->items->isNotEmpty())
+                        <div class="small text-muted mb-2">
+                            @foreach($order->items->take(2) as $orderItem)
+                                <div class="text-truncate">{{ $orderItem->quantity }}&times; {{ $orderItem->display_name }}</div>
+                            @endforeach
+                            @if($order->items->count() > 2)
+                                <div class="text-secondary">+{{ $order->items->count() - 2 }} more item(s)</div>
+                            @endif
+                        </div>
+                    @endif
+                    <div class="d-flex justify-content-between align-items-center bg-light rounded-3 px-3 py-2 mb-2 small">
+                        <div>
+                            <span class="fw-bold text-danger">₱{{ number_format($order->total_amount, 2) }}</span>
+                            @if($mVerifiedPaid > 0 && $mBalance > 0)
+                                <span class="text-muted ms-1">(Bal: ₱{{ number_format($mBalance, 2) }})</span>
+                            @elseif($mBalance === 0.0 && $mVerifiedPaid > 0)
+                                <span class="text-success ms-1">&middot; Paid</span>
+                            @endif
+                        </div>
+                        <span class="badge-status {{ $mPayClass }}">{{ $mPayLabel }}</span>
+                    </div>
+                    @if($order->status !== 'Cancelled')
+                        @foreach($order->payments->where('status', 'Pending') as $pendingPayment)
+                            <div class="small mb-2 p-2 border rounded bg-white">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span class="fw-semibold">{{ $pendingPayment->payment_type }}: ₱{{ number_format($pendingPayment->amount, 2) }}</span>
+                                    <span class="text-muted">{{ $pendingPayment->payment_method }}</span>
+                                </div>
+                                @if($pendingPayment->proof_image)
+                                    <button type="button"
+                                            class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold mt-1"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#proofPreviewModal"
+                                            data-proof-url="{{ route('payments.proof.show', $pendingPayment) }}"
+                                            data-proof-title="Payment Proof &mdash; {{ $mRef }} ({{ $pendingPayment->payment_type }})">
+                                        <i class="bi bi-eye" aria-hidden="true"></i> Preview proof
+                                    </button>
+                                @endif
+                                <div class="d-flex gap-2 mt-2">
+                                    <form class="flex-grow-1" method="POST" action="{{ route('admin.payments.verify', $pendingPayment) }}" data-once>
+                                        @csrf @method('PATCH')
+                                        <button class="btn btn-sm btn-jq w-100" type="submit" @disabled($pendingPayment->payment_method !== 'Cash' && ! $pendingPayment->proof_image)>Verify</button>
+                                    </form>
+                                    <button class="btn btn-sm btn-outline-danger flex-grow-1"
+                                            type="button"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#rejectPaymentModal"
+                                            data-reject-action="{{ route('admin.payments.reject', $pendingPayment) }}"
+                                            data-reject-label="{{ $mRef }} ({{ $pendingPayment->payment_type }})">
+                                        Reject
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-dark">Details</a>
+                        @if($mAllowed->isNotEmpty())
+                            <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-flex flex-wrap gap-2 flex-grow-1" data-once>
+                                @csrf @method('PATCH')
+                                @foreach($mForward as $index => $status)
+                                    <button class="btn btn-sm flex-grow-1 {{ $index === 0 ? 'btn-jq' : 'btn-outline-dark' }}" type="submit" name="status" value="{{ $status }}">
+                                        {{ $index === 0 ? 'Mark' : '' }} {{ $status }}
+                                    </button>
+                                @endforeach
+                                @if($mCanCancel)
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" name="status" value="Cancelled"
+                                            data-confirm="Cancel order {{ $mRef }}? If it was already confirmed, its stock is returned."
+                                            data-confirm-label="Yes, cancel order">
+                                        Cancel
+                                    </button>
+                                @endif
+                            </form>
+                        @endif
+                    </div>
+                    @if($order->status === 'Pending' && $mForward->isEmpty())
+                        <div class="small text-muted mt-1" style="font-size: 0.75rem;">Verify payment to confirm</div>
+                    @endif
+                </div>
+            @empty
+                <div class="text-center text-muted py-5 px-3">
+                    <i class="bi bi-inbox fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                    No orders found matching the filter.
+                </div>
+            @endforelse
+        </div>
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0 admin-orders-table">
                 <thead>
                     <tr>

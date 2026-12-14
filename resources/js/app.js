@@ -372,7 +372,7 @@ function initAdminCalendar() {
         initialView: 'dayGridMonth',
         height: 'auto',
         fixedWeekCount: false,
-        dayMaxEvents: 3,
+        dayMaxEvents: window.innerWidth < 576 ? 2 : 3,
         headerToolbar: { left: 'title', right: 'today prev,next' },
         buttonText: { today: 'Today' },
         eventDisplay: 'block',

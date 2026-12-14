@@ -140,13 +140,8 @@
             @endif
 
             @if($variantOptions !== [])
-                <div class="mb-2">
-                    <div class="option-group-label">Available in</div>
-                    <div class="d-flex flex-wrap gap-1">
-                        @foreach($variantOptions as $variant)
-                            <span class="badge bg-light text-dark border fw-semibold">{{ $variant }}</span>
-                        @endforeach
-                    </div>
+                <div class="mb-2 small text-muted">
+                    <span class="fw-semibold text-dark">Choices:</span> {{ implode(' · ', $variantOptions) }}
                 </div>
             @endif
 

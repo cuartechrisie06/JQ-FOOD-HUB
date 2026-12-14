@@ -43,16 +43,18 @@
 </nav>
 
 <div class="card mb-4"><div class="card-body p-3">
-    <form method="GET" action="{{ route('menu.index') }}" class="row g-3 align-items-end" data-autosubmit>
+    <form method="GET" action="{{ route('menu.index') }}" class="row g-2 g-md-3 align-items-end" data-autosubmit>
         <input type="hidden" name="tab" value="{{ $tab }}">
-        <div class="col-md-{{ $tab === 'lumpias' ? '7' : '10' }}">
+        <div class="col-md-{{ $tab === 'lumpias' ? '8' : '12' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
-            <input class="form-control" id="search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'lumpias' ? 'Fresh lumpia, ubod, shanghai…' : 'Chicken, pancit, lumpia…' }}">
+            <div class="input-group">
+                <input class="form-control" id="search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'lumpias' ? 'Fresh lumpia, ubod, shanghai…' : 'Chicken, pancit, lumpia…' }}">
+                <button class="btn btn-jq px-3" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Search</span></button>
+            </div>
         </div>
         @if($tab === 'lumpias')
-            <div class="col-md-3"><label class="form-label" for="sort">Sort by</label><select class="form-select" id="sort" name="sort"><option value="name">Name (A–Z)</option><option value="price_low" @selected(request('sort') === 'price_low')>Price: Low to High</option><option value="price_high" @selected(request('sort') === 'price_high')>Price: High to Low</option></select></div>
+            <div class="col-md-4"><label class="form-label" for="sort">Sort by</label><select class="form-select" id="sort" name="sort"><option value="name">Name (A–Z)</option><option value="price_low" @selected(request('sort') === 'price_low')>Price: Low to High</option><option value="price_high" @selected(request('sort') === 'price_high')>Price: High to Low</option></select></div>
         @endif
-        <div class="col-md-2 d-grid"><button class="btn btn-jq"><i class="bi bi-search" aria-hidden="true"></i> Search</button></div>
     </form>
     @if(request()->filled('search') || (request()->filled('sort') && request('sort') !== 'name'))
         <div class="mt-2">
@@ -78,7 +80,7 @@
         @php $sections = $tab === 'packages' ? $packages->groupBy('package_group') : collect(['' => $packages]); @endphp
         @foreach($sections as $groupName => $group)
             @if($groupName !== '')
-                <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3 {{ $loop->first ? '' : 'mt-5' }}">
+                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-1 column-gap-3 mb-3 {{ $loop->first ? '' : 'mt-5' }}">
                     <h2 class="h5 fw-bold mb-0">{{ $groupName }}</h2>
                     <span class="small text-muted text-nowrap flex-shrink-0">{{ $group->count() }} {{ \Illuminate\Support\Str::plural('choice', $group->count()) }}</span>
                 </div>

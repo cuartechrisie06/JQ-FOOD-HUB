@@ -45,11 +45,11 @@
                 </div>
             </div>
 
-            <div class="mt-auto pt-2 d-flex flex-wrap gap-2">
-                <a class="btn btn-jq flex-grow-1" href="https://m.me/100085901478582" target="_blank" rel="noopener">
+            <div class="mt-auto pt-2 d-grid d-sm-flex gap-2">
+                <a class="btn btn-jq flex-sm-grow-1" href="https://m.me/100085901478582" target="_blank" rel="noopener">
                     <i class="bi bi-messenger" aria-hidden="true"></i> Chat on Messenger
                 </a>
-                <a class="btn btn-outline-dark" href="https://www.facebook.com/profile.php?id=100085901478582" target="_blank" rel="noopener">
+                <a class="btn btn-outline-dark flex-sm-grow-1" href="https://www.facebook.com/profile.php?id=100085901478582" target="_blank" rel="noopener">
                     <i class="bi bi-facebook text-primary" aria-hidden="true"></i> Facebook Page
                 </a>
             </div>
@@ -59,9 +59,9 @@
     <div class="col-lg-7">
         <div class="card overflow-hidden h-100">
             <div class="card-body p-0 d-flex flex-column">
-                <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
+                <div class="p-3 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <span class="small fw-bold text-dark"><i class="bi bi-map me-1 text-danger" aria-hidden="true"></i> Tagum City Kitchen Map</span>
-                    <a class="small fw-semibold text-danger text-decoration-none" href="https://www.google.com/maps/search/?api=1&query=Villa+Patricia+Subd+Mankilam+Tagum+City" target="_blank" rel="noopener">
+                    <a class="small fw-semibold text-danger text-decoration-none text-nowrap" href="https://www.google.com/maps/search/?api=1&query=Villa+Patricia+Subd+Mankilam+Tagum+City" target="_blank" rel="noopener">
                         Open in Google Maps <i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
                     </a>
                 </div>
