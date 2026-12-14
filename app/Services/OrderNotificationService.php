@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Mail\CateringBookingRejectedMail;
 use App\Mail\OrderConfirmationMail;
+use App\Mail\OrderPlacedMail;
 use App\Mail\OrderStatusChangedMail;
+use App\Mail\PaymentReviewedMail;
 use App\Models\CateringBooking;
 use App\Models\Notification;
 use App\Models\Order;
@@ -33,6 +36,24 @@ class OrderNotificationService
         );
     }
 
+    public function notifyAdminsOfCustomerOrderCancelled(Order $order): void
+    {
+        $ref = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
+        $this->notifyAdmins(
+            $order,
+            'Order Cancelled',
+            "Customer cancelled pending order {$ref}."
+        );
+    }
+
+    public function notifyCustomerOrderPlaced(Order $order): void
+    {
+        $order->loadMissing(['user', 'calendar', 'items.product', 'items.foodPackage', 'payments']);
+        if ($order->user?->email) {
+            Mail::to($order->user->email)->queue(new OrderPlacedMail($order));
+        }
+    }
+
     public function notifyAdminsOfCateringBooking(CateringBooking $booking): void
     {
         $booking->loadMissing(['foodPackage', 'calendar']);
@@ -48,11 +69,11 @@ class OrderNotificationService
 
     public function notifyCateringBookingRejected(CateringBooking $booking): void
     {
-        $booking->loadMissing(['foodPackage', 'calendar']);
+        $booking->loadMissing(['user', 'foodPackage', 'calendar']);
         $date = $booking->calendar?->slot_date?->format('M j, Y') ?? 'your requested date';
         $reasonSuffix = $booking->rejection_reason ? " Reason: {$booking->rejection_reason}" : '';
 
-        Notification::create([
+        $notification = Notification::create([
             'user_id' => $booking->user_id,
             'order_id' => null,
             'type' => 'Booking Rejected',
@@ -61,10 +82,16 @@ class OrderNotificationService
             'email_sent' => false,
             'created_at' => now(),
         ]);
+
+        if ($booking->user?->email) {
+            Mail::to($booking->user->email)->queue(new CateringBookingRejectedMail($booking));
+            $notification->update(['email_sent' => true]);
+        }
     }
 
     public function notifyPaymentReviewed(Payment $payment): void
     {
+        $payment->loadMissing(['order.user', 'order.calendar']);
         $order = $payment->order;
         if (! $order) {
             return;
@@ -78,7 +105,7 @@ class OrderNotificationService
             $message = "Your {$payment->payment_type} for order {$ref} was rejected.{$reasonSuffix}";
         }
 
-        Notification::create([
+        $notification = Notification::create([
             'user_id' => $order->user_id,
             'order_id' => $order->order_id,
             'type' => 'Payment '.$payment->status,
@@ -87,6 +114,11 @@ class OrderNotificationService
             'email_sent' => false,
             'created_at' => now(),
         ]);
+
+        if ($order->user?->email) {
+            Mail::to($order->user->email)->queue(new PaymentReviewedMail($payment));
+            $notification->update(['email_sent' => true]);
+        }
     }
 
     public function notifyStatusChanged(Order $order, string $previousStatus, string $newStatus): void
@@ -101,7 +133,7 @@ class OrderNotificationService
             'created_at' => now(),
         ]);
 
-        $order->loadMissing(['user', 'calendar', 'booking']);
+        $order->loadMissing(['user', 'calendar', 'booking', 'items.product', 'items.foodPackage']);
         if ($newStatus === 'Confirmed') {
             Mail::to($order->user->email)->queue(new OrderConfirmationMail($order));
         } else {

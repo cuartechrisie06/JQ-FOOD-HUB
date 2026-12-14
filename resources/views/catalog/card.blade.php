@@ -152,7 +152,7 @@
 
             @if($role === null)
                 <div class="mt-auto pt-2">
-                    <a class="btn btn-sm btn-jq w-100 py-2" href="{{ route('login') }}">
+                    <a class="btn btn-sm btn-jq w-100 py-2" href="{{ route('login', ['redirect' => route('products.show', $product)]) }}">
                         <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
                         <span class="visually-hidden">(log in required)</span>
                     </a>

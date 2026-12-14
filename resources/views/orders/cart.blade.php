@@ -99,10 +99,17 @@
 
                 <hr class="my-2 border-secondary-subtle">
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="fw-bold fs-6">Estimated total</span>
                     <span class="fs-4 fw-extrabold text-danger">₱{{ number_format($total, 2) }}</span>
                 </div>
+
+                @if(($estimatedDownpayment ?? 0) > 0)
+                    <div class="alert alert-warning small py-2 px-3 mb-3">
+                        <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>
+                        <strong>{{ $estimatedOrderType }} order:</strong> A 50% down payment (<strong>₱{{ number_format($estimatedDownpayment, 2) }}</strong>) is required before confirmation.
+                    </div>
+                @endif
 
                 @if($items->every(fn ($item) => $item['product']->is_available && $item['options_valid'] && $item['product']->stock_qty >= $item['product_total_qty']))
                     <a class="btn btn-jq btn-lg w-100 py-3" href="{{ route('checkout.create') }}">

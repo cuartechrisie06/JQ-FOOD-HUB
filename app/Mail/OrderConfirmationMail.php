@@ -15,7 +15,7 @@ class OrderConfirmationMail extends Mailable implements ShouldQueue
 
     public function __construct(public Order $order)
     {
-        $this->order->loadMissing(['calendar', 'user', 'booking']);
+        $this->order->loadMissing(['calendar', 'user', 'booking', 'items.product', 'items.foodPackage']);
     }
 
     public function build(): self

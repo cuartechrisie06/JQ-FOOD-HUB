@@ -73,6 +73,13 @@
         <div class="notes"><strong>Special Instructions:</strong> {{ $order->notes }}</div>
     @endif
 
+    @if($order->payments->isNotEmpty())
+        <div class="notes" style="background:#fff;">
+            <strong>Payment:</strong>
+            {{ $order->payments->map(fn ($p) => $p->payment_method.' ('.$p->payment_type.' - '.$p->status.($p->reference_no ? ', Ref: '.$p->reference_no : '').')')->implode(' · ') }}
+        </div>
+    @endif
+
     <table class="totals">
         <tr><td class="num" style="width:75%;"><strong>Order Total:</strong></td><td class="num"><strong>₱{{ number_format((float) $order->total_amount, 2) }}</strong></td></tr>
         <tr><td class="num">Verified Paid:</td><td class="num">₱{{ number_format($verifiedPaid, 2) }}</td></tr>

@@ -31,9 +31,13 @@ class OrderStatusService
                 ]);
             }
 
-            if ($targetStatus === 'Confirmed' && ! $this->hasVerifiedDownpayment($lockedOrder)) {
+            if ($targetStatus === 'Confirmed' && ! $this->hasRequiredPaymentVerified($lockedOrder)) {
+                $message = in_array($lockedOrder->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true)
+                    ? 'A verified down payment is required before confirming this order.'
+                    : 'Online payment must be verified before confirming this order.';
+
                 throw ValidationException::withMessages([
-                    'status' => 'A verified down payment is required before confirming this order.',
+                    'status' => $message,
                 ]);
             }
 
@@ -61,7 +65,7 @@ class OrderStatusService
         if ($order->status === 'Pending') {
             $transitions = ['Confirmed', 'Cancelled'];
 
-            if (! $this->hasVerifiedDownpayment($order)) {
+            if (! $this->hasRequiredPaymentVerified($order)) {
                 return ['Cancelled'];
             }
 
@@ -86,10 +90,19 @@ class OrderStatusService
         return [];
     }
 
-    private function hasVerifiedDownpayment(Order $order): bool
+    private function hasRequiredPaymentVerified(Order $order): bool
     {
         if (! in_array($order->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true)) {
-            return true;
+            $hasUnverifiedOnlinePayment = $order->payments()
+                ->whereIn('payment_method', ['E-Wallet', 'Bank Transfer'])
+                ->whereIn('status', ['Pending', 'Rejected'])
+                ->exists();
+
+            if (! $hasUnverifiedOnlinePayment) {
+                return true;
+            }
+
+            return $order->payments()->where('status', 'Verified')->exists();
         }
 
         if ($order->payments()->where('payment_type', 'Down Payment')->where('status', 'Verified')->exists()) {

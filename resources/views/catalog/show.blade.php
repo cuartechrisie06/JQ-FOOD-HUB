@@ -188,7 +188,7 @@
 
                     @if($role === null)
                         <div class="d-flex flex-wrap gap-2 align-items-center">
-                            <a class="btn btn-jq btn-lg px-4" href="{{ route('login') }}">
+                            <a class="btn btn-jq btn-lg px-4" href="{{ route('login', ['redirect' => route('products.show', $product)]) }}">
                                 <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
                             </a>
                             <span class="text-muted small">New customer? <a href="{{ route('register') }}" class="text-danger fw-semibold">Register here</a></span>

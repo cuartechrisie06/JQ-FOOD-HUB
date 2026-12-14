@@ -131,11 +131,12 @@
                                         <input class="form-control @if($isSubmittedPayment && $errors->has('reference_no')) is-invalid @endif" id="reference_no_{{ $payment->payment_id }}" name="reference_no" maxlength="50" value="{{ $isSubmittedPayment ? old('reference_no', $payment->reference_no) : $payment->reference_no }}" placeholder="e.g. 1234 567 890">
                                         @if($isSubmittedPayment && $errors->has('reference_no'))<div class="invalid-feedback">{{ $errors->first('reference_no') }}</div>@endif
                                     </div>
-                                    <div class="col-12" data-pay-online @if($selectedMethod === 'Cash') hidden @endif>
+                                    <div class="col-12" data-pay-online data-image-upload-wrap @if($selectedMethod === 'Cash') hidden @endif>
                                         <label class="form-label" for="proof_image_{{ $payment->payment_id }}">Proof of payment</label>
-                                        <input class="form-control @if($isSubmittedPayment && $errors->has('proof_image')) is-invalid @endif" type="file" id="proof_image_{{ $payment->payment_id }}" name="proof_image" accept="image/png,image/jpeg,image/webp">
+                                        <input class="form-control @if($isSubmittedPayment && $errors->has('proof_image')) is-invalid @endif" type="file" id="proof_image_{{ $payment->payment_id }}" name="proof_image" accept="image/png,image/jpeg,image/webp" data-image-input>
                                         @if($isSubmittedPayment && $errors->has('proof_image'))<div class="invalid-feedback">{{ $errors->first('proof_image') }}</div>@endif
                                         <div class="form-text">Screenshot or photo of your receipt (JPG, PNG or WEBP, up to 4 MB).</div>
+                                        <img data-image-preview class="img-preview d-none mt-2" src="" alt="Selected payment proof preview">
                                         @if($hasProof)
                                             <a class="small d-inline-block mt-2" href="{{ route('payments.proof.show', $payment) }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> View current proof</a>
                                         @endif

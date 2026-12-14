@@ -7,6 +7,31 @@
     <p class="text-muted">Track your food orders and catering reservations.</p>
 </div>
 
+@if(! empty($alerts) && $alerts->isNotEmpty())
+    <div class="mb-4 d-grid gap-2">
+        @foreach($alerts as $alert)
+            @php
+                $alertStyle = match ($alert->type) {
+                    'Payment Rejected', 'Booking Rejected' => 'alert-danger',
+                    'Payment Verified' => 'alert-success',
+                    default => 'alert-info',
+                };
+            @endphp
+            <div class="alert {{ $alertStyle }} alert-dismissible fade show d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0" role="alert">
+                <div>
+                    <strong class="me-1">{{ $alert->type }}:</strong> {{ $alert->message }}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    @if($alert->order_id)
+                        <a class="btn btn-sm btn-outline-dark" href="{{ route('orders.show', $alert->order_id) }}">View Order</a>
+                    @endif
+                    <button type="button" class="btn-close position-static" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        @endforeach
+    </div>
+@endif
+
 @if($bookings->isNotEmpty())
     <h2 class="h5 fw-bold mb-3">Catering requests</h2>
     <div class="card overflow-hidden mb-4">

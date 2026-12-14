@@ -29,6 +29,14 @@
             @include('partials.status-badge', ['status' => $orderPaymentBadge])
         @endif
         @include('partials.status-badge', ['status' => $order->status])
+        @if(! empty($canCancel))
+            <form method="POST" action="{{ route('orders.cancel', $order) }}" data-confirm="Cancel order JQ-{{ str_pad($order->order_id, 4, '0', STR_PAD_LEFT) }}? This cannot be undone." data-confirm-label="Yes, cancel order" data-once>
+                @csrf @method('PATCH')
+                <button class="btn btn-sm btn-outline-danger" type="submit">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel Order
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 

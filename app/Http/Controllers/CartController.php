@@ -65,9 +65,27 @@ class CartController extends Controller
             ->sortBy(fn (array $item) => strtolower($item['product']->product_name.'|'.($item['selected_options'] ?? '')))
             ->values();
 
+        $total = $items->sum('subtotal');
+        $containsPackedLunch = $items->contains(fn (array $item) => in_array(
+            $item['product']->category?->category_name,
+            ['Packed Lunch', 'Packed Meals'],
+            true
+        ));
+        $bulkQuantity = collect($productTotals)->contains(fn (int $qty) => $qty >= 10);
+        $totalQuantity = array_sum($productTotals);
+        $isBusiness = $request->user()?->customer_type === 'Business';
+        $estimatedOrderType = $containsPackedLunch
+            ? 'Packed Lunch'
+            : (($bulkQuantity || ($isBusiness && $totalQuantity >= 10)) ? 'Bulk' : 'Regular');
+        $estimatedDownpayment = in_array($estimatedOrderType, ['Bulk', 'Packed Lunch'], true)
+            ? round((float) $total * 0.5, 2)
+            : 0.0;
+
         return view('orders.cart', [
             'items' => $items,
-            'total' => $items->sum('subtotal'),
+            'total' => $total,
+            'estimatedOrderType' => $estimatedOrderType,
+            'estimatedDownpayment' => $estimatedDownpayment,
         ]);
     }
 

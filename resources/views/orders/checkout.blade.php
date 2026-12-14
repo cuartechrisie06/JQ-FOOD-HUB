@@ -6,6 +6,7 @@
     $earliest = \Illuminate\Support\Carbon::parse($minimumDate);
     $pay = config('jqfood.payments', []);
     $selectedMethod = old('fulfillment_method', 'Pickup');
+    $selectedPaymentMethod = old('payment_method', $downpayment > 0 ? 'E-Wallet' : 'Cash');
 @endphp
 
 <div class="mb-4">
@@ -58,9 +59,22 @@
 
                     <div class="col-md-6">
                         <label class="form-label" for="fulfillment_date">Fulfillment Date <span class="text-danger">*</span></label>
-                        <input class="form-control @error('fulfillment_date') is-invalid @enderror" type="date" name="fulfillment_date" id="fulfillment_date" min="{{ $minimumDate }}" max="{{ $maximumDate }}" value="{{ old('fulfillment_date') }}" required aria-describedby="date-help">
+                        <input class="form-control @error('fulfillment_date') is-invalid @enderror"
+                               type="date"
+                               name="fulfillment_date"
+                               id="fulfillment_date"
+                               min="{{ $minimumDate }}"
+                               max="{{ $maximumDate }}"
+                               value="{{ old('fulfillment_date') }}"
+                               data-unavailable-dates="{{ json_encode($unavailableDates ?? []) }}"
+                               required
+                               aria-describedby="date-help">
                         @error('fulfillment_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="form-text" id="date-help"><i class="bi bi-info-circle" aria-hidden="true"></i> Earliest available: <strong>{{ $earliest->format('D, M j, Y') }}</strong></div>
+                        <div class="form-text text-warning-emphasis fw-semibold" id="date-sunday-notice" hidden role="status">
+                            <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Sundays are by advance reservation only &mdash; please allow extra time for confirmation.
+                        </div>
+                        <div class="form-text text-danger fw-semibold" id="date-unavailable-notice" hidden role="alert"></div>
                     </div>
 
                     <div class="col-md-6">
@@ -89,7 +103,7 @@
                         <label class="form-label" for="delivery_address">Delivery Address <span class="text-danger">*</span></label>
                         <input class="form-control @error('delivery_address') is-invalid @enderror" name="delivery_address" id="delivery_address" maxlength="255" value="{{ old('delivery_address', $defaultAddress) }}" placeholder="House/Unit #, Street, Barangay, Tagum City" autocomplete="street-address">
                         @error('delivery_address')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <div class="form-text">Where should we bring your order?</div>
+                        <div class="form-text">We deliver across Tagum City and nearby Davao Region areas. Any applicable delivery fee will be confirmed with your order.</div>
                     </div>
 
                     <div class="col-12">
@@ -110,27 +124,29 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="pay-option">
-                            <input type="radio" name="payment_method" value="Cash" @checked(old('payment_method', 'Cash') === 'Cash') required>
+                            <input type="radio" name="payment_method" value="Cash" @checked($selectedPaymentMethod === 'Cash') required>
                             <span class="pay-body d-block">
                                 <i class="bi bi-cash-stack text-success fs-4" aria-hidden="true"></i>
                                 <span class="fw-bold d-block text-dark">Cash</span>
-                                <span class="small text-muted d-block">Pay when you receive your order</span>
+                                <span class="small text-muted d-block">
+                                    {{ $downpayment > 0 ? 'Pay 50% down payment in person at our Mankilam kitchen' : 'Pay when you receive your order' }}
+                                </span>
                             </span>
                         </label>
                     </div>
                     <div class="col-md-4">
                         <label class="pay-option">
-                            <input type="radio" name="payment_method" value="E-Wallet" @checked(old('payment_method') === 'E-Wallet')>
+                            <input type="radio" name="payment_method" value="E-Wallet" @checked($selectedPaymentMethod === 'E-Wallet')>
                             <span class="pay-body d-block">
                                 <i class="bi bi-phone text-primary fs-4" aria-hidden="true"></i>
                                 <span class="fw-bold d-block text-dark">{{ $pay['ewallet_name'] ?? 'GCash' }} / E-Wallet</span>
-                                <span class="small text-muted d-block">Send via mobile wallet</span>
+                                <span class="small text-muted d-block">Scan QR &amp; send via mobile wallet</span>
                             </span>
                         </label>
                     </div>
                     <div class="col-md-4">
                         <label class="pay-option">
-                            <input type="radio" name="payment_method" value="Bank Transfer" @checked(old('payment_method') === 'Bank Transfer')>
+                            <input type="radio" name="payment_method" value="Bank Transfer" @checked($selectedPaymentMethod === 'Bank Transfer')>
                             <span class="pay-body d-block">
                                 <i class="bi bi-bank text-info fs-4" aria-hidden="true"></i>
                                 <span class="fw-bold d-block text-dark">Bank Transfer</span>

@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\OrderNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -50,6 +51,23 @@ class CheckoutController extends Controller
         $checkoutToken = Str::random(32);
         request()->session()->put('checkout_token', $checkoutToken);
 
+        $minDate = today()->addDays($summary['max_lead_time'])->toDateString();
+        $maxDate = today()->addDays((int) config('jqfood.max_order_advance_days', 90))->toDateString();
+        $requiresCapacity = in_array($summary['order_type'], AvailabilityCalendar::CAPACITY_ORDER_TYPES, true);
+        $unavailableDates = AvailabilityCalendar::whereDate('slot_date', '>=', $minDate)
+            ->whereDate('slot_date', '<=', $maxDate)
+            ->get()
+            ->reduce(function (array $carry, AvailabilityCalendar $slot) use ($requiresCapacity): array {
+                $dateKey = $slot->slot_date->toDateString();
+                if ($slot->is_blocked) {
+                    $carry[$dateKey] = 'This date is closed/blocked and unavailable for orders.';
+                } elseif ($requiresCapacity && $slot->bookedCount() >= $slot->max_bookings) {
+                    $carry[$dateKey] = 'This date is fully booked for bulk and packed-lunch orders.';
+                }
+
+                return $carry;
+            }, []);
+
         return view('orders.checkout', [
             'items' => collect($summary['lines']),
             'total' => $summary['total'],
@@ -58,8 +76,9 @@ class CheckoutController extends Controller
             'remainingBalance' => $summary['remaining_balance'],
             'amountDueNow' => $summary['amount_due_now'],
             'defaultAddress' => auth()->user()->address,
-            'minimumDate' => today()->addDays($summary['max_lead_time'])->toDateString(),
-            'maximumDate' => today()->addDays((int) config('jqfood.max_order_advance_days', 90))->toDateString(),
+            'minimumDate' => $minDate,
+            'maximumDate' => $maxDate,
+            'unavailableDates' => $unavailableDates,
             'timeSlots' => $this->storeHourTimeSlots(),
             'checkoutToken' => $checkoutToken,
         ]);
@@ -242,6 +261,7 @@ class CheckoutController extends Controller
             });
 
             $request->session()->forget(['cart', 'checkout_token']);
+            app(OrderNotificationService::class)->notifyCustomerOrderPlaced($order);
 
             return redirect()->route('orders.confirmation', $order);
         } catch (ValidationException $exception) {

@@ -17,7 +17,7 @@ class OrderStatusChangedMail extends Mailable implements ShouldQueue
         public string $previousStatus,
         public string $newStatus
     ) {
-        $this->order->loadMissing(['user', 'calendar']);
+        $this->order->loadMissing(['user', 'calendar', 'items.product', 'items.foodPackage']);
     }
 
     public function build(): self

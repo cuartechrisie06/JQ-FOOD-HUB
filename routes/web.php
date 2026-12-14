@@ -81,6 +81,7 @@ Route::middleware(['auth', 'customer'])->group(function () {
     Route::get('/orders', [CustomerOrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/confirmation', [CustomerOrderController::class, 'confirmation'])->name('orders.confirmation');
+    Route::patch('/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/payments/{payment}/proof', [PaymentProofController::class, 'store'])->middleware('throttle:10,1')->name('payments.proof');
 
     Route::get('/account', [CustomerAccountController::class, 'edit'])->name('account.edit');

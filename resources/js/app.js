@@ -143,15 +143,17 @@ function initMisc() {
         }, 6000);
     });
 
-    // Live photo preview in the admin product form.
-    const photoInput = document.querySelector('[data-image-input]');
-    const photoPreview = document.querySelector('[data-image-preview]');
-    photoInput?.addEventListener('change', () => {
-        const file = photoInput.files?.[0];
-        if (file && photoPreview) {
-            photoPreview.src = URL.createObjectURL(file);
-            photoPreview.classList.remove('d-none');
-        }
+    // Live photo preview for admin forms and customer payment proof uploads.
+    document.querySelectorAll('[data-image-input]').forEach((photoInput) => {
+        photoInput.addEventListener('change', () => {
+            const file = photoInput.files?.[0];
+            const wrap = photoInput.closest('[data-image-upload-wrap]') || photoInput.closest('form') || document;
+            const photoPreview = wrap.querySelector('[data-image-preview]');
+            if (file && photoPreview) {
+                photoPreview.src = URL.createObjectURL(file);
+                photoPreview.classList.remove('d-none');
+            }
+        });
     });
 }
 
@@ -187,6 +189,32 @@ function initCheckout() {
     const dateInput = document.getElementById('fulfillment_date');
     const timeSelect = document.querySelector('[data-store-time-select]');
     const closedNotice = document.getElementById('time-closed-notice');
+    const sundayNotice = document.getElementById('date-sunday-notice');
+    const unavailableNotice = document.getElementById('date-unavailable-notice');
+    if (dateInput) {
+        let unavailableDates = {};
+        try {
+            unavailableDates = JSON.parse(dateInput.dataset.unavailableDates || '{}');
+        } catch {
+            unavailableDates = {};
+        }
+
+        const updateDateNotices = () => {
+            const picked = dateInput.value;
+            if (sundayNotice) {
+                const isSunday = picked ? new Date(`${picked}T00:00:00`).getDay() === 0 : false;
+                sundayNotice.hidden = !isSunday;
+            }
+            if (unavailableNotice) {
+                const reason = picked ? unavailableDates[picked] : null;
+                unavailableNotice.textContent = reason || '';
+                unavailableNotice.hidden = !reason;
+            }
+        };
+
+        dateInput.addEventListener('change', updateDateNotices);
+        updateDateNotices();
+    }
     if (dateInput && timeSelect) {
         const todayStr = timeSelect.dataset.today || '';
         const nowTimeStr = timeSelect.dataset.nowTime || '';

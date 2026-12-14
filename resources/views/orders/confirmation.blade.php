@@ -60,8 +60,47 @@
     <div class="d-flex flex-wrap justify-content-center gap-2">
         <a class="btn btn-outline-dark" href="{{ route('orders.show', $order) }}">View Order Details</a>
         <a class="btn btn-light border" href="{{ route('orders.index') }}">My Orders</a>
+        @if(! empty($canCancel))
+            <form method="POST" action="{{ route('orders.cancel', $order) }}" data-confirm="Cancel order JQ-{{ str_pad($order->order_id, 4, '0', STR_PAD_LEFT) }}? This cannot be undone." data-confirm-label="Yes, cancel order" data-once>
+                @csrf @method('PATCH')
+                <button class="btn btn-outline-danger" type="submit">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i> Cancel Order
+                </button>
+            </form>
+        @endif
     </div>
 </div></div>
+
+<div class="card mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-receipt text-danger me-1" aria-hidden="true"></i> Order Summary</h2>
+        <span class="small text-muted">
+            {{ $order->fulfillment_method }} &middot; {{ $order->calendar->slot_date->format('D, M j, Y') }}
+            @if($order->fulfillment_time) at {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}@endif
+        </span>
+    </div>
+    <div class="card-body">
+        @if($order->delivery_address)
+            <div class="small text-muted mb-3">
+                <i class="bi bi-geo-alt text-danger me-1" aria-hidden="true"></i>
+                <strong>Delivery address:</strong> {{ $order->delivery_address }}
+            </div>
+        @endif
+        @if($order->items->isNotEmpty())
+            <ul class="list-unstyled mb-0 small">
+                @foreach($order->items as $item)
+                    <li class="d-flex justify-content-between align-items-center gap-2 py-1 {{ ! $loop->last ? 'border-bottom' : '' }}">
+                        <span>
+                            <strong class="text-dark">{{ $item->display_name }}</strong>
+                            <span class="text-muted">&times; {{ $item->quantity }}</span>
+                        </span>
+                        <span class="fw-semibold text-nowrap">₱{{ number_format((float) $item->subtotal, 2) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
+</div>
 
 @include('orders._payment', ['order' => $order])
 @endsection

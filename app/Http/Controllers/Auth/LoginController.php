@@ -21,27 +21,44 @@ class LoginController extends Controller
 
     public function create(Request $request): View
     {
-        // Remember where a guest came from (e.g. a product page) so login
-        // returns them there instead of the home page.
-        $previous = url()->previous();
-        $appParts = parse_url(url('/'));
-        $prevParts = parse_url($previous);
-        $sameOrigin = is_array($appParts)
-            && is_array($prevParts)
-            && ($prevParts['scheme'] ?? null) === ($appParts['scheme'] ?? null)
-            && strtolower((string) ($prevParts['host'] ?? '')) === strtolower((string) ($appParts['host'] ?? ''))
-            && ($prevParts['port'] ?? null) === ($appParts['port'] ?? null);
-        $prevPath = $prevParts['path'] ?? '/';
-        $isAuthPage = (bool) preg_match('#^/(login|register|forgot-password|reset-password)(/|$)#', $prevPath);
+        // Remember where a guest came from (explicit safe ?redirect= or same-origin referer)
+        // so login/registration returns them to the product or menu instead of Home.
+        $requestedRedirect = trim((string) $request->query('redirect', ''));
+        $candidate = $requestedRedirect !== '' ? $requestedRedirect : url()->previous();
 
-        if (! $request->session()->has('url.intended')
-            && $sameOrigin
-            && rtrim($previous, '/') !== rtrim(url('/'), '/')
-            && ! $isAuthPage) {
-            $request->session()->put('url.intended', $previous);
+        if ($this->isSafeInternalRedirect($candidate)
+            && ($requestedRedirect !== '' || ! $request->session()->has('url.intended'))) {
+            $request->session()->put('url.intended', $candidate);
         }
 
         return view('auth.login');
+    }
+
+    private function isSafeInternalRedirect(string $url): bool
+    {
+        if ($url === '') {
+            return false;
+        }
+
+        $appParts = parse_url(url('/'));
+        $targetParts = parse_url($url);
+        $sameOrigin = is_array($appParts)
+            && is_array($targetParts)
+            && ($targetParts['scheme'] ?? null) === ($appParts['scheme'] ?? null)
+            && strtolower((string) ($targetParts['host'] ?? '')) === strtolower((string) ($appParts['host'] ?? ''))
+            && ($targetParts['port'] ?? null) === ($appParts['port'] ?? null);
+
+        if (! $sameOrigin) {
+            return false;
+        }
+
+        if (rtrim($url, '/') === rtrim(url('/'), '/')) {
+            return false;
+        }
+
+        $targetPath = $targetParts['path'] ?? '/';
+
+        return ! (bool) preg_match('#^/(login|register|forgot-password|reset-password)(/|$)#', $targetPath);
     }
 
     public function store(LoginRequest $request): RedirectResponse
