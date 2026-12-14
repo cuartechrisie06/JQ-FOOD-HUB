@@ -694,13 +694,23 @@ fieldset.card legend { font-size: inherit; }
         width: 100%;
         min-height: 44px;
         justify-content: center;
-        padding: 0.55rem 0.65rem;
-        font-size: 0.84rem;
+        flex-wrap: wrap;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+        gap: 0.3rem;
+        padding: 0.5rem 0.55rem;
+        font-size: 0.8rem;
         background: #f8fafc;
         border: 1px solid #e2e8f0;
     }
     .menu-tab.active {
         border-color: var(--jq-black);
+    }
+}
+@media (max-width: 479.98px) {
+    .menu-tabs-list.menu-tabs-stack-sm {
+        grid-template-columns: 1fr;
     }
 }
 .menu-tab:hover { background: var(--jq-yellow-light); color: var(--jq-black); }

@@ -13,7 +13,7 @@
 </div>
 
 <nav class="menu-tabs mb-4" aria-label="Order views">
-    <ul class="menu-tabs-list list-unstyled" role="list">
+    <ul class="menu-tabs-list menu-tabs-stack-sm list-unstyled" role="list">
         <li>
             <a class="menu-tab {{ $tab === 'orders' ? 'active' : '' }}" href="{{ route('admin.orders.index') }}" @if($tab === 'orders') aria-current="page" @endif>
                 <i class="bi bi-receipt" aria-hidden="true"></i>
@@ -91,9 +91,9 @@
                         {{ $booking->event_type }} &middot; {{ $booking->guest_count }} pax &middot; {{ $booking->event_location }}
                         @if($booking->drink_option) &middot; {{ $booking->drink_option }}@endif
                     </div>
-                    <div class="d-flex justify-content-between align-items-center bg-light rounded-3 px-3 py-2 mb-3 small">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light rounded-3 px-3 py-2 mb-3 small">
                         <span class="text-muted">Estimate / 50% DP</span>
-                        <span class="fw-bold text-danger">₱{{ number_format($booking->computeTotal(), 2) }} <span class="text-muted fw-normal">(DP ₱{{ number_format($booking->computeDownpayment(), 2) }})</span></span>
+                        <span class="fw-bold text-danger text-nowrap">₱{{ number_format($booking->computeTotal(), 2) }} <span class="text-muted fw-normal">(DP ₱{{ number_format($booking->computeDownpayment(), 2) }})</span></span>
                     </div>
                     @if($booking->order)
                         <div class="mb-2">
