@@ -523,22 +523,34 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
     font-size: 0.85rem;
 }
 .form-select:not([multiple]):not([size]) {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
     padding-left: 0.75rem;
     padding-right: 2.25rem;
     line-height: 1.45;
     white-space: nowrap;
     text-overflow: ellipsis;
+    background-image: var(--bs-form-select-bg-img);
     background-repeat: no-repeat;
     background-position: right 0.7rem center;
+    background-size: 14px 10px;
 }
 .form-select-sm:not([multiple]):not([size]) {
     padding-left: 0.6rem;
     padding-right: 1.9rem;
+    background-image: var(--bs-form-select-bg-img);
     background-repeat: no-repeat;
     background-position: right 0.55rem center;
+    background-size: 13px 9px;
+}
+select.form-select::-ms-expand {
+    display: none;
+}
+
+.admin-orders-table thead th,
+.admin-orders-table tbody td {
+    padding: 0.65rem 0.65rem;
 }
 .form-control:focus, .form-select:focus { border-color: var(--jq-red); box-shadow: var(--jq-focus); }
 input[type="password"]::-ms-reveal,
@@ -736,18 +748,23 @@ fieldset.card legend { font-size: inherit; }
 #admin-calendar .fc-daygrid-day { cursor: pointer; }
 #admin-calendar .fc-daygrid-day-number { text-decoration: none; color: var(--jq-text-main); font-weight: 700; }
 #admin-calendar .fc-daygrid-day-frame { min-height: 96px; }
-#admin-calendar .fc-event { border: 0; border-radius: 6px; padding: 1px 6px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+#admin-calendar .fc-event { border: 0; border-radius: 6px; padding: 2px 6px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+#admin-calendar .fc-event-main { color: inherit !important; }
 #admin-calendar .adm-blocked { background: repeating-linear-gradient(45deg, #f8f9fa, #f8f9fa 6px, #eceff1 6px, #eceff1 12px); }
 #admin-calendar .adm-full { background: #fdeceb; }
 #admin-calendar .adm-selected { box-shadow: inset 0 0 0 3px var(--jq-black); }
 
-.ev-regular { background: #dbeafe; color: #1e3a8a; }
-.ev-bulk { background: #ede9fe; color: #4c1d95; }
-.ev-packed-lunch { background: #ffedd5; color: #7c2d12; }
-.ev-catering { background: #dcfce7; color: #14532d; }
-.ev-request { background: #fff3bf; color: #7a4f00; border: 1px dashed #d9a400 !important; }
-.fc-event.ev-regular, .fc-event.ev-bulk, .fc-event.ev-packed-lunch, .fc-event.ev-catering, .fc-event.ev-request { --fc-event-bg-color: transparent; }
-.lg-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.ev-regular { background: #dbeafe; color: #1e3a8a; border-left: 3px solid #2563eb !important; }
+.ev-bulk { background: #ede9fe; color: #4c1d95; border-left: 3px solid #7c3aed !important; }
+.ev-packed-lunch { background: #ffedd5; color: #7c2d12; border-left: 3px solid #ea580c !important; }
+.ev-catering { background: #dcfce7; color: #14532d; border-left: 3px solid #16a34a !important; }
+.ev-request { background: #fff3bf; color: #7a4f00; border: 1px dashed #b45309 !important; }
+.fc-event.ev-regular, .fc-event.ev-bulk, .fc-event.ev-packed-lunch, .fc-event.ev-catering, .fc-event.ev-request {
+    --fc-event-bg-color: transparent;
+    --fc-event-border-color: transparent;
+    --fc-event-text-color: currentColor;
+}
+.lg-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border-left: 0 !important; }
 
 #day-orders { max-height: 300px; overflow-y: auto; }
 .day-item { display: block; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; border-radius: var(--jq-radius-sm); text-decoration: none; }
@@ -795,5 +812,22 @@ fieldset.card legend { font-size: inherit; }
     }
     .navbar-brand-jq {
         font-size: 1.15rem;
+    }
+    #admin-calendar .fc-daygrid-event {
+        padding: 0 3px;
+        min-height: 7px;
+        border-radius: 9999px;
+    }
+    #admin-calendar .fc-daygrid-event .fc-event-main {
+        font-size: 0;
+        line-height: 0;
+        height: 6px;
+        overflow: hidden;
+    }
+    #admin-calendar .fc-daygrid-day-events {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 0 2px;
     }
 }

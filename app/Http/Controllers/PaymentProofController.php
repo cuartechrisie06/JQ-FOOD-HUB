@@ -114,7 +114,7 @@ class PaymentProofController extends Controller
             ]);
         });
 
-        app(OrderNotificationService::class)->notifyAdminsOfPendingPayment($order);
+        app(OrderNotificationService::class)->notifyAdminsOfPaymentProofUploaded($order, $payment->fresh());
 
         return back()->with('status', 'Payment details sent. We will review them shortly.');
     }
@@ -183,8 +183,6 @@ class PaymentProofController extends Controller
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
-
-        app(OrderNotificationService::class)->notifyAdminsOfPendingPayment($order);
 
         return back()->with('status', 'Balance payment proof sent. We will verify it shortly.');
     }

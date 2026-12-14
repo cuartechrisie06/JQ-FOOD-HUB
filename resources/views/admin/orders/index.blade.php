@@ -123,10 +123,14 @@
                                         @csrf @method('PATCH')
                                         <button class="btn btn-sm btn-jq" type="submit">Approve</button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.catering-bookings.reject', $booking) }}" data-confirm="Reject this catering request? The date will be released." data-confirm-label="Yes, reject" data-once>
-                                        @csrf @method('PATCH')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
-                                    </form>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            type="button"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#rejectBookingModal"
+                                            data-reject-booking-action="{{ route('admin.catering-bookings.reject', $booking) }}"
+                                            data-reject-booking-label="{{ $booking->foodPackage?->package_name ?? 'this catering request' }} ({{ $booking->user?->full_name ?? 'Customer' }})">
+                                        Reject
+                                    </button>
                                 @endif
                             </div>
                         </td>
@@ -146,6 +150,29 @@
 
     <div class="d-flex justify-content-center">
         {{ $bookings->links() }}
+    </div>
+
+    <div class="modal fade" id="rejectBookingModal" tabindex="-1" aria-labelledby="rejectBookingModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="rejectBookingForm" action="" data-once>
+                    @csrf @method('PATCH')
+                    <div class="modal-header">
+                        <h2 class="modal-title h5 fw-bold" id="rejectBookingModalTitle">Reject Catering Request</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-3">Rejecting <strong id="rejectBookingLabel">this catering request</strong> will release the date and notify the customer by email.</p>
+                        <label class="form-label" for="booking_rejection_reason">Reason for rejection <span class="text-muted fw-normal">(optional, sent to customer)</span></label>
+                        <textarea class="form-control" id="booking_rejection_reason" name="rejection_reason" rows="3" maxlength="500" placeholder="e.g., Date is already at full kitchen capacity, or please message us to adjust guest count."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Reject Request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 @else
     @if($pendingBookingsCount > 0)
@@ -191,7 +218,7 @@
                         <label class="form-label" for="filter-payment">Payment</label>
                         <select class="form-select" id="filter-payment" name="payment">
                             <option value="">Any payment</option>
-                            @foreach(['Pending' => 'Pending review', 'Verified' => 'Verified', 'Rejected' => 'Rejected'] as $value => $label)
+                            @foreach(['Pending' => 'Pending review', 'Verified' => 'Verified', 'BalanceDue' => 'Unpaid balance', 'Rejected' => 'Rejected'] as $value => $label)
                                 <option value="{{ $value }}" @selected(request('payment') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -226,7 +253,7 @@
 
     <div class="card overflow-hidden mb-3">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 admin-orders-table">
                 <thead>
                     <tr>
                         <th>Order</th>
@@ -235,7 +262,7 @@
                         <th>Total</th>
                         <th>Payment</th>
                         <th>Status</th>
-                        <th style="min-width: 230px;">Next step</th>
+                        <th style="min-width: 145px;">Next step</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -261,7 +288,7 @@
                             </div>
                             <span class="badge bg-light text-secondary border small">{{ $order->order_type }}</span>
                             @if($order->items->isNotEmpty())
-                                <div class="small text-muted mt-1" style="max-width: 220px;">
+                                <div class="small text-muted mt-1" style="max-width: 175px;">
                                     @foreach($order->items->take(2) as $orderItem)
                                         <div class="text-truncate">{{ $orderItem->quantity }}&times; {{ $orderItem->display_name }}</div>
                                     @endforeach
@@ -275,12 +302,14 @@
                             </div>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">{{ $order->user->full_name }}</div>
-                            <div class="small text-muted">{{ $order->user->email }}</div>
+                            <div class="fw-semibold text-dark text-truncate" style="max-width: 160px;" title="{{ $order->user->full_name }}">{{ $order->user->full_name }}</div>
+                            <div class="small text-muted text-truncate" style="max-width: 160px;" title="{{ $order->user->email }}">{{ $order->user->email }}</div>
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark text-nowrap">{{ $order->calendar->slot_date->format('M j, Y') }}@if($order->fulfillment_time) <span class="fw-normal text-muted">&middot; {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}</span>@endif</div>
-                            <div class="small text-muted"><i class="bi {{ $order->fulfillment_method === 'Delivery' ? 'bi-truck' : 'bi-shop' }} me-1" aria-hidden="true"></i>{{ $order->fulfillment_method }}</div>
+                            <div class="fw-semibold text-dark text-nowrap">{{ $order->calendar->slot_date->format('M j, Y') }}</div>
+                            <div class="small text-muted text-nowrap">
+                                <i class="bi {{ $order->fulfillment_method === 'Delivery' ? 'bi-truck' : 'bi-shop' }} me-1" aria-hidden="true"></i>{{ $order->fulfillment_method }}@if($order->fulfillment_time) &middot; {{ \Illuminate\Support\Carbon::parse($order->fulfillment_time)->format('g:i A') }}@endif
+                            </div>
                         </td>
                         <td class="fw-bold text-danger text-nowrap">
                             <div>₱{{ number_format($order->total_amount, 2) }}</div>
@@ -314,7 +343,7 @@
                             @endif
                             @if($order->status !== 'Cancelled')
                                 @foreach($order->payments->where('status', 'Pending') as $pendingPayment)
-                                    <div class="small mt-2 p-2 border rounded bg-light" style="min-width: 210px;">
+                                    <div class="small mt-2 p-2 border rounded bg-light" style="min-width: 165px;">
                                         <div class="fw-semibold">{{ $pendingPayment->payment_type }}: ₱{{ number_format($pendingPayment->amount, 2) }}</div>
                                         <div class="text-muted">{{ $pendingPayment->payment_method }}@if($pendingPayment->reference_no) &middot; Ref {{ $pendingPayment->reference_no }}@endif</div>
                                         @if($pendingPayment->proof_image)
@@ -355,7 +384,7 @@
                         <td>@include('partials.status-badge', ['status' => $order->status])</td>
                         <td>
                             @if($allowed->isNotEmpty())
-                                <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-flex flex-wrap gap-2" data-once>
+                                <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-flex flex-wrap gap-1" data-once>
                                     @csrf @method('PATCH')
                                     @foreach($forward as $index => $status)
                                         <button class="btn btn-sm {{ $index === 0 ? 'btn-jq' : 'btn-outline-dark' }}" type="submit" name="status" value="{{ $status }}">
@@ -370,6 +399,9 @@
                                         </button>
                                     @endif
                                 </form>
+                                @if($order->status === 'Pending' && $forward->isEmpty())
+                                    <div class="small text-muted mt-1" style="font-size: 0.72rem;">Verify payment to confirm</div>
+                                @endif
                             @else
                                 <span class="text-muted small fst-italic">Finalized</span>
                             @endif

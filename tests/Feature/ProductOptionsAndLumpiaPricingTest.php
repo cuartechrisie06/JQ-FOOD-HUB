@@ -371,7 +371,7 @@ class ProductOptionsAndLumpiaPricingTest extends TestCase
                 'lead_time_days' => 1,
                 'is_available' => '1',
             ])
-            ->assertRedirect('/admin/products');
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'lumpia']));
 
         $product = Product::where('product_name', 'Custom Shanghai')->firstOrFail();
         $this->assertSame([

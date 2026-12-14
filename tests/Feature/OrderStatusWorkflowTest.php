@@ -225,6 +225,31 @@ class OrderStatusWorkflowTest extends TestCase
         );
     }
 
+    public function test_admin_unpaid_balance_filter_and_pending_payment_confirm_hint(): void
+    {
+        $bulkOrder = $this->createOrder('Bulk');
+        $regularOrder = $this->createOrder('Regular');
+
+        // Unverified bulk order shows helper note explaining why Confirm isn't available yet
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.show', $bulkOrder))
+            ->assertOk()
+            ->assertSee('50% down payment');
+
+        // Verify bulk down payment (₱150 of ₱300 -> unpaid balance) and regular full payment (₱300 of ₱300 -> paid in full)
+        $bulkOrder->payments()->firstOrFail()->update(['status' => 'Verified', 'verified_at' => now()]);
+        $regularOrder->payments()->firstOrFail()->update(['status' => 'Verified', 'verified_at' => now()]);
+
+        $bulkRef = 'JQ-'.str_pad($bulkOrder->order_id, 4, '0', STR_PAD_LEFT);
+        $regularRef = 'JQ-'.str_pad($regularOrder->order_id, 4, '0', STR_PAD_LEFT);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.index', ['payment' => 'BalanceDue']))
+            ->assertOk()
+            ->assertSee($bulkRef)
+            ->assertDontSee($regularRef);
+    }
+
     private function createOrder(string $type, string $fulfillment = 'Pickup'): Order
     {
         $order = Order::create([

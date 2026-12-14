@@ -39,6 +39,8 @@ class CatalogManagementTest extends TestCase
         Storage::fake('public');
         $category = Category::create(['category_name' => 'Lumpia', 'description' => null]);
 
+        $this->actingAs($this->admin)->get('/admin/products/create')->assertOk();
+
         $this->actingAs($this->admin)
             ->post('/admin/products', [
                 'category_id' => $category->category_id,
@@ -50,9 +52,11 @@ class CatalogManagementTest extends TestCase
                 'lead_time_days' => 2,
                 'is_available' => '1',
             ])
-            ->assertRedirect('/admin/products');
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'lumpia']));
 
         $product = $category->products()->where('product_name', 'Fresh Lumpia')->firstOrFail();
+
+        $this->actingAs($this->admin)->get("/admin/products/{$product->product_id}/edit")->assertOk();
 
         $this->actingAs($this->admin)
             ->put("/admin/products/{$product->product_id}", [
@@ -65,7 +69,7 @@ class CatalogManagementTest extends TestCase
                 'lead_time_days' => 3,
                 'is_available' => '1',
             ])
-            ->assertRedirect('/admin/products');
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'lumpia']));
 
         $this->assertDatabaseHas('products', ['product_name' => 'Fresh Lumpia Large', 'stock_qty' => 15]);
 
@@ -77,6 +81,8 @@ class CatalogManagementTest extends TestCase
 
     public function test_food_package_crud_with_items(): void
     {
+        $this->actingAs($this->admin)->get('/admin/packages/create')->assertOk();
+
         $this->actingAs($this->admin)
             ->post('/admin/packages', [
                 'package_name' => 'Birthday Package',
@@ -91,10 +97,15 @@ class CatalogManagementTest extends TestCase
                     ['item_description' => 'Rice', 'quantity' => '50 cups'],
                 ],
             ])
-            ->assertRedirect('/admin/packages');
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'packages']));
 
         $package = FoodPackage::where('package_name', 'Birthday Package')->firstOrFail();
         $this->assertSame(2, $package->items()->count());
+
+        $this->actingAs($this->admin)
+            ->get("/admin/packages/{$package->package_id}/edit")
+            ->assertOk()
+            ->assertSee('Birthday Package');
 
         $this->actingAs($this->admin)
             ->put("/admin/packages/{$package->package_id}", [
@@ -109,7 +120,7 @@ class CatalogManagementTest extends TestCase
                     ['item_description' => 'Shanghai Lumpia', 'quantity' => '60 pieces'],
                 ],
             ])
-            ->assertRedirect('/admin/packages');
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'packages']));
 
         $this->assertDatabaseHas('food_packages', ['package_name' => 'Birthday Package Deluxe']);
         $this->assertSame(1, $package->items()->count());

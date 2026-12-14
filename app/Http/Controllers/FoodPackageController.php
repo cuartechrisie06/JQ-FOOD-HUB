@@ -38,7 +38,7 @@ class FoodPackageController extends Controller
             $package = FoodPackage::create($data);
             $this->syncItems($package, $request->validated('items', []));
 
-            return redirect()->route('admin.packages.index')->with('status', 'Food package created.');
+            return redirect()->route('admin.menu.index', ['tab' => $this->menuTabFor($package)])->with('status', 'Food package created.');
         });
     }
 
@@ -66,7 +66,7 @@ class FoodPackageController extends Controller
             $package->update($data);
             $this->syncItems($package, $request->validated('items', []));
 
-            return redirect()->route('admin.packages.index')->with('status', 'Food package updated.');
+            return redirect()->route('admin.menu.index', ['tab' => $this->menuTabFor($package)])->with('status', 'Food package updated.');
         });
     }
 
@@ -103,6 +103,16 @@ class FoodPackageController extends Controller
         $package->update(['is_available' => ! $package->is_available]);
 
         return back()->with('status', 'Food package availability updated.');
+    }
+
+    private function menuTabFor(FoodPackage $package): string
+    {
+        return match ($package->package_group) {
+            'Budget Meals' => 'budget',
+            'Snacks' => 'snacks',
+            'Buffet Meals' => 'buffet',
+            default => 'packages',
+        };
     }
 
     private function syncItems(FoodPackage $package, array $items): void

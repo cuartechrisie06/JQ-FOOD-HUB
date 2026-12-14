@@ -1,4 +1,4 @@
-@php($selectedPricingType = old('pricing_type', $package->pricing_type ?? 'Fixed'))
+@php $selectedPricingType = old('pricing_type', $package->pricing_type ?? 'Fixed'); @endphp
 <div class="row g-3">
 <div class="col-md-5">
     <label class="form-label" for="package_name">Package Name <span class="text-danger">*</span></label>

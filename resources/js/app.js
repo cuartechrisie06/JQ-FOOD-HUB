@@ -394,10 +394,18 @@ function initAdminCalendar() {
                 })
                 .catch(failure);
         },
-        dateClick: (info) => showDay(info.dateStr),
+        dateClick: (info) => {
+            showDay(info.dateStr);
+            if (window.innerWidth < 992) {
+                title?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+            }
+        },
         eventClick(info) {
             info.jsEvent.preventDefault();
             showDay(info.event.startStr);
+            if (window.innerWidth < 992) {
+                title?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+            }
         },
     });
 
@@ -431,6 +439,20 @@ function initAdminPaymentModals() {
             const textarea = rejectModal.querySelector('#rejection_reason');
             if (form) form.action = trigger.getAttribute('data-reject-action') || '';
             if (label) label.textContent = trigger.getAttribute('data-reject-label') || 'this payment';
+            if (textarea) textarea.value = '';
+        });
+    }
+
+    const rejectBookingModal = document.getElementById('rejectBookingModal');
+    if (rejectBookingModal) {
+        rejectBookingModal.addEventListener('show.bs.modal', (event) => {
+            const trigger = event.relatedTarget;
+            if (!trigger) return;
+            const form = rejectBookingModal.querySelector('#rejectBookingForm');
+            const label = rejectBookingModal.querySelector('#rejectBookingLabel');
+            const textarea = rejectBookingModal.querySelector('#booking_rejection_reason');
+            if (form) form.action = trigger.getAttribute('data-reject-booking-action') || '';
+            if (label) label.textContent = trigger.getAttribute('data-reject-booking-label') || 'this catering request';
             if (textarea) textarea.value = '';
         });
     }

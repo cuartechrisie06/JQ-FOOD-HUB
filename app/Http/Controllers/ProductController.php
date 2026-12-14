@@ -40,7 +40,7 @@ class ProductController extends Controller
         unset($data['image']);
         Product::create($data);
 
-        return redirect()->route('admin.products.index')->with('status', 'Product created.');
+        return redirect()->route('admin.menu.index', ['tab' => 'lumpia'])->with('status', 'Product created.');
     }
 
     public function edit(Product $product): View
@@ -65,7 +65,7 @@ class ProductController extends Controller
         unset($data['image']);
         $product->update($data);
 
-        return redirect()->route('admin.products.index')->with('status', 'Product updated.');
+        return redirect()->route('admin.menu.index', ['tab' => 'lumpia'])->with('status', 'Product updated.');
     }
 
     private function prepareProductPayload(ProductRequest $request): array

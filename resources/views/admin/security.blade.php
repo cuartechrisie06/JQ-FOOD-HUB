@@ -1,7 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Account Security')
 @section('content')
-<h1 class="h3 mb-4">Account Security</h1>
+<div class="mb-4">
+    <h1 class="h3 fw-bold text-dark mb-1">Account Security</h1>
+    <p class="text-muted small mb-0">Manage your sign-in email, password, and active sessions for the admin portal.</p>
+</div>
 
 @if($pendingEmailChange)
     @php($pendingExpired = $pendingEmailChange->expires_at->isPast())
@@ -109,22 +112,22 @@
                     <div class="col-12">
                         <label class="form-label" for="current_password">Current Password <span class="text-danger">*</span></label>
                         <div class="input-group has-validation">
-                            <input id="current_password" type="password" class="form-control @error('current_password') is-invalid @enderror" name="current_password" required autocomplete="current-password" data-capslock-target="admin-pw-capslock">
+                            <input id="current_password" type="password" class="form-control @error('current_password', 'passwordUpdate') is-invalid @enderror" name="current_password" required autocomplete="current-password" data-capslock-target="admin-pw-capslock">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="current_password" aria-label="Show password" aria-pressed="false" title="Show password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
-                            @error('current_password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            @error('current_password', 'passwordUpdate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div id="admin-pw-capslock" class="form-text text-warning-emphasis" hidden><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Caps Lock is on.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="password">New Password <span class="text-danger">*</span></label>
                         <div class="input-group has-validation">
-                            <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" minlength="12" required autocomplete="new-password">
+                            <input id="password" type="password" class="form-control @error('password', 'passwordUpdate') is-invalid @enderror" name="password" minlength="12" required autocomplete="new-password">
                             <button class="btn btn-outline-secondary" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
-                            @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            @error('password', 'passwordUpdate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="form-text">Minimum 12 characters.</div>
                     </div>

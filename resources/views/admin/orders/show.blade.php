@@ -213,6 +213,16 @@
                 <h2 class="h6 fw-bold mb-0">Order Status Actions</h2>
             </div>
             <div class="card-body">
+                @if($order->status === 'Pending' && $forward->isEmpty())
+                    <div class="alert alert-warning small py-2 px-3 mb-3" role="status">
+                        <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>
+                        @if(in_array($order->order_type, ['Bulk', 'Packed Lunch', 'Catering'], true))
+                            Verify the required <strong>50% down payment</strong> in the Payments section before confirming this order.
+                        @else
+                            Verify the customer's <strong>online payment</strong> in the Payments section before confirming this order.
+                        @endif
+                    </div>
+                @endif
                 @if($allowed->isNotEmpty())
                     <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="d-grid gap-2" data-once>
                         @csrf @method('PATCH')

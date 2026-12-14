@@ -66,7 +66,7 @@ class AdminOrderController extends Controller
             'type' => ['nullable', 'in:Regular,Bulk,Packed Lunch,Catering'],
             'status' => ['nullable', 'in:Pending,Confirmed,Preparing,Ready,Out for Delivery,Completed,Cancelled'],
             'search' => ['nullable', 'string', 'max:100'],
-            'payment' => ['nullable', 'in:Pending,Verified,Rejected'],
+            'payment' => ['nullable', 'in:Pending,Verified,Rejected,BalanceDue'],
             'method' => ['nullable', 'in:Pickup,Delivery'],
         ]);
 
@@ -77,10 +77,23 @@ class AdminOrderController extends Controller
             ))
             ->when($request->filled('type'), fn ($query) => $query->where('order_type', $validated['type']))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $validated['status']))
-            ->when($request->filled('payment'), fn ($query) => $query->whereHas(
-                'payments',
-                fn ($payments) => $payments->where('status', $validated['payment'])
-            ))
+            ->when($request->filled('payment'), function ($query) use ($validated) {
+                if ($validated['payment'] === 'BalanceDue') {
+                    $query->where('status', '!=', 'Cancelled')
+                        ->whereHas('payments', fn ($payments) => $payments->where('status', 'Verified'))
+                        ->whereRaw(
+                            '(SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payments.order_id = orders.order_id AND payments.status = ?) < orders.total_amount',
+                            ['Verified']
+                        );
+
+                    return;
+                }
+
+                $query->whereHas(
+                    'payments',
+                    fn ($payments) => $payments->where('status', $validated['payment'])
+                );
+            })
             ->when($request->filled('method'), fn ($query) => $query->where('fulfillment_method', $validated['method']))
             ->when($request->filled('search'), function ($query) use ($validated) {
                 $raw = trim($validated['search']);

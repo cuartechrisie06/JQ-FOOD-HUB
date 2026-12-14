@@ -43,7 +43,7 @@
             <h2 class="h5 fw-bold mb-3 {{ $loop->first ? '' : 'mt-4' }}">{{ $section }}</h2>
             <div class="accordion" id="faq-{{ $loop->index }}">
                 @foreach($items as $i => $item)
-                    @php($id = "faq-{$loop->parent->index}-{$i}")
+                    @php $id = "faq-{$loop->parent->index}-{$i}"; @endphp
                     <div class="accordion-item">
                         <h3 class="accordion-header">
                             <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#{{ $id }}" aria-expanded="false" aria-controls="{{ $id }}">{{ $item[0] }}</button>

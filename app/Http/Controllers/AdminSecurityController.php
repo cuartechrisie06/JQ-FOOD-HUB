@@ -100,7 +100,7 @@ class AdminSecurityController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('passwordUpdate', [
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::min(12)],
         ]);
@@ -110,7 +110,7 @@ class AdminSecurityController extends Controller
         if (! Hash::check($validated['current_password'], $user->password_hash)) {
             return back()->withErrors([
                 'current_password' => 'Your current password is incorrect.',
-            ]);
+            ], 'passwordUpdate');
         }
 
         $user->password_hash = Hash::make($validated['password']);

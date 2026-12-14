@@ -174,7 +174,7 @@
                     @endif
                 </td>
                 <td>
-                    <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="d-inline-flex align-items-center gap-1">
+                    <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="d-inline-flex align-items-center gap-1" data-once>
                         @csrf @method('PATCH')
                         <input type="number" name="stock_qty" min="0" max="99999" value="{{ $product->stock_qty }}" class="form-control form-control-sm text-center" style="width: 72px;" aria-label="Stock for {{ $product->product_name }}" required>
                         <button class="btn btn-sm btn-outline-dark" type="submit" title="Update stock">Save</button>

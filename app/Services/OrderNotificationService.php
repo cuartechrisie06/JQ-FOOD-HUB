@@ -37,6 +37,17 @@ class OrderNotificationService
         );
     }
 
+    public function notifyAdminsOfPaymentProofUploaded(Order $order, ?Payment $payment = null): void
+    {
+        $ref = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
+        $paymentLabel = $payment?->payment_type ? strtolower($payment->payment_type) : 'payment';
+        $message = $payment?->proof_image
+            ? "Payment proof ({$paymentLabel}) was uploaded for order {$ref}."
+            : "Payment details ({$paymentLabel}) were updated for order {$ref}.";
+
+        $this->notifyAdmins($order, 'Pending Payment', Str::limit($message, 250));
+    }
+
     public function notifyAdminsOfCustomerOrderCancelled(Order $order): void
     {
         $ref = 'JQ-'.str_pad($order->order_id, 4, '0', STR_PAD_LEFT);
@@ -187,6 +198,18 @@ class OrderNotificationService
             ->get();
 
         foreach ($admins as $admin) {
+            $alreadyExists = Notification::where('user_id', $admin->user_id)
+                ->where('order_id', $order?->order_id)
+                ->where('type', $type)
+                ->where('message', $message)
+                ->where('is_read', false)
+                ->where('created_at', '>=', now()->subMinutes(2))
+                ->exists();
+
+            if ($alreadyExists) {
+                continue;
+            }
+
             Notification::create([
                 'user_id' => $admin->user_id,
                 'order_id' => $order?->order_id,

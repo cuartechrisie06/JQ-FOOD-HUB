@@ -75,7 +75,7 @@
     @if($packages->isEmpty())
         <div class="card p-5 text-center"><h2 class="h4">Nothing found</h2><p class="text-muted mb-0">Try another search, or contact us for a custom event package.</p></div>
     @else
-        @php($sections = $tab === 'packages' ? $packages->groupBy('package_group') : collect(['' => $packages]))
+        @php $sections = $tab === 'packages' ? $packages->groupBy('package_group') : collect(['' => $packages]); @endphp
         @foreach($sections as $groupName => $group)
             @if($groupName !== '')
                 <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3 {{ $loop->first ? '' : 'mt-5' }}">

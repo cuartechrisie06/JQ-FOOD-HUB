@@ -11,7 +11,15 @@
 <body>
 <h1>JQ Food Hub Report</h1>
 <p>{{ $from->format('M j, Y') }} to {{ $to->format('M j, Y') }}</p>
-<p>Orders: {{ $ordersCount }} | Verified Sales: ₱{{ number_format((float) $totalSales, 2) }}</p>
+<p>Orders Scheduled in Period: {{ $ordersCount }} | Verified Sales: ₱{{ number_format((float) $totalSales, 2) }}</p>
+<h2>Verified Revenue by Order Type</h2><table><thead><tr><th>Order Type</th><th>Orders Paid</th><th>Verified Sales</th></tr></thead><tbody>
+@forelse($salesByOrderType as $row)<tr><td>{{ $row->order_type }}</td><td>{{ $row->order_count }}</td><td>₱{{ number_format((float) $row->total, 2) }}</td></tr>
+@empty<tr><td colspan="3">No verified payments in this period.</td></tr>@endforelse
+</tbody></table>
+<h2>Verified Revenue by Payment Method</h2><table><thead><tr><th>Payment Method</th><th>Payments</th><th>Verified Sales</th></tr></thead><tbody>
+@forelse($salesByPaymentMethod as $row)<tr><td>{{ $row->payment_method }}</td><td>{{ $row->payment_count }}</td><td>₱{{ number_format((float) $row->total, 2) }}</td></tr>
+@empty<tr><td colspan="3">No verified payments in this period.</td></tr>@endforelse
+</tbody></table>
 <h2>Orders by Status</h2><table><thead><tr><th>Status</th><th>Orders</th></tr></thead><tbody>
 @foreach($statusCounts as $status => $count)<tr><td>{{ $status }}</td><td>{{ $count }}</td></tr>@endforeach
 </tbody></table>

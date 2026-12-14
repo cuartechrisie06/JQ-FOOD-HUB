@@ -86,7 +86,7 @@
                         <div class="fs-4 fw-extrabold text-dark">{{ $pendingCateringBookings }}</div>
                     </div>
                 </div>
-                <span class="btn btn-sm btn-outline-dark">Review <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0">Review <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             </div>
         </a>
     </div>
@@ -100,7 +100,7 @@
                         <div class="fs-4 fw-extrabold text-dark">{{ $pendingReviews }}</div>
                     </div>
                 </div>
-                <span class="btn btn-sm btn-outline-dark">Moderate <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="btn btn-sm btn-outline-dark text-nowrap flex-shrink-0">Moderate <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
             </div>
         </a>
     </div>

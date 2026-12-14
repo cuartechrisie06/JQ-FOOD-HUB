@@ -27,7 +27,7 @@
     <div class="card-body p-3">
         <div class="d-flex flex-wrap gap-2 mb-3">
             @foreach($presets as $label => [$pFrom, $pTo])
-                @php($isActivePreset = $from->toDateString() === $pFrom && $to->toDateString() === $pTo)
+                @php $isActivePreset = $from->toDateString() === $pFrom && $to->toDateString() === $pTo; @endphp
                 <a class="btn btn-sm {{ $isActivePreset ? 'btn-jq-dark' : 'btn-outline-dark' }}" href="{{ route('admin.reports.index', ['from' => $pFrom, 'to' => $pTo]) }}">{{ $label }}</a>
             @endforeach
         </div>
@@ -43,8 +43,9 @@
     <div class="col-md-6">
         <div class="card h-100 border-start border-dark border-4">
             <div class="card-body">
-                <div class="text-muted small fw-semibold">Total Orders in Period</div>
+                <div class="text-muted small fw-semibold">Orders Scheduled in Period</div>
                 <div class="fs-3 fw-bold">{{ $ordersCount }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">Counted by fulfillment / event date</div>
             </div>
         </div>
     </div>
@@ -53,6 +54,7 @@
             <div class="card-body">
                 <div class="text-muted small fw-semibold">Verified Sales</div>
                 <div class="fs-3 fw-bold text-success">₱{{ number_format((float) $totalSales, 2) }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">Counted by payment verification date (includes advance down payments)</div>
             </div>
         </div>
     </div>
@@ -62,10 +64,11 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Verified Revenue by Order Type</h2>
+                <h2 class="h6 fw-bold mb-1">Verified Revenue by Order Type</h2>
+                <p class="small text-muted mb-3">Distinct orders with payments verified in this period</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
-                        <thead><tr><th>Order Type</th><th class="text-center">Orders</th><th class="text-end">Verified Sales</th></tr></thead>
+                        <thead><tr><th>Order Type</th><th class="text-center">Orders Paid</th><th class="text-end">Verified Sales</th></tr></thead>
                         <tbody>
                             @forelse($salesByOrderType as $row)
                                 <tr>
@@ -86,7 +89,8 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Verified Revenue by Payment Method</h2>
+                <h2 class="h6 fw-bold mb-1">Verified Revenue by Payment Method</h2>
+                <p class="small text-muted mb-3">Breakdown of verified payments collected in this period</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
                         <thead><tr><th>Method</th><th class="text-center">Payments</th><th class="text-end">Verified Sales</th></tr></thead>

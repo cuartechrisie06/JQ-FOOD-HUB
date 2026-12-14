@@ -172,7 +172,7 @@ class SecurityAndAdminQaTest extends TestCase
                     ['item_description' => 'Fried Chicken', 'quantity' => '1 pc'],
                 ],
             ])
-            ->assertRedirect(route('admin.packages.index'));
+            ->assertRedirect(route('admin.menu.index', ['tab' => 'budget']));
 
         $this->assertDatabaseHas('food_packages', [
             'package_name' => 'Budget Meals - Option QA',
@@ -495,6 +495,15 @@ class SecurityAndAdminQaTest extends TestCase
             ->get(route('admin.security.edit'))
             ->assertOk()
             ->assertSee('Account Security');
+
+        // Wrong current_password on Change Password uses the isolated passwordUpdate error bag
+        $this->actingAs($this->admin)
+            ->put(route('admin.security.password'), [
+                'current_password' => 'wrong-password',
+                'password' => 'NewAdminSecurePass!2026',
+                'password_confirmation' => 'NewAdminSecurePass!2026',
+            ])
+            ->assertSessionHasErrors('current_password', null, 'passwordUpdate');
 
         $this->actingAs($this->admin)
             ->put(route('admin.security.password'), [
