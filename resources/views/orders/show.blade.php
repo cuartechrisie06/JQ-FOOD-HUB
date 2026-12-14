@@ -65,7 +65,7 @@
 
 <div class="card mb-4"><div class="table-responsive"><table class="table mb-0 align-middle">
     <thead><tr><th>Item</th><th>Qty</th><th class="text-end">Unit Price</th><th class="text-end">Subtotal</th></tr></thead>
-    <tbody>@foreach($order->items as $item)<tr><td>{{ $item->product->product_name ?? $item->foodPackage->package_name ?? 'Item unavailable' }}</td><td>{{ $item->quantity }}</td><td class="text-end">₱{{ number_format($item->unit_price, 2) }}</td><td class="text-end">₱{{ number_format($item->subtotal, 2) }}</td></tr>@endforeach</tbody>
+    <tbody>@foreach($order->items as $item)<tr><td>{{ $item->product->product_name ?? $item->foodPackage->package_name ?? 'Item unavailable' }}@if($item->selected_options) <span class="badge bg-light text-dark border ms-1">{{ $item->selected_options }}</span>@endif</td><td>{{ $item->quantity }}</td><td class="text-end">₱{{ number_format($item->unit_price, 2) }}</td><td class="text-end">₱{{ number_format($item->subtotal, 2) }}</td></tr>@endforeach</tbody>
     <tfoot>
         <tr><th colspan="3" class="text-end">Total</th><th class="text-end text-danger">₱{{ number_format($order->total_amount, 2) }}</th></tr>
         @if((float) $order->downpayment_amount > 0)

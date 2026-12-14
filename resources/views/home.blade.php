@@ -2,7 +2,13 @@
 @section('title', 'JQ Food Hub - Authentic Lumpia & Catering in Tagum City')
 @section('content')
 
-@php($spotlight = $bestSellers->first())
+@php
+    $spotlight = $bestSellers->first();
+    $spotlightOptions = $spotlight ? $spotlight->normalizedPriceOptions() : [];
+    $spotlightVariants = $spotlight ? $spotlight->normalizedVariantOptions() : [];
+    $spotlightPrice = $spotlight ? ($spotlightOptions[0]['price'] ?? (float) $spotlight->unit_price) : 0;
+    $spotlightUnit = $spotlight ? ($spotlightOptions[0]['label'] ?? $spotlight->unit) : '';
+@endphp
 
 {{-- Hero: the single bold element on the site --}}
 <div class="hero-canva mb-5">
@@ -50,7 +56,20 @@
                             <a href="{{ route('products.show', $spotlight) }}" class="text-dark text-decoration-none stretched-link">{{ $spotlight->product_name }}</a>
                         </h2>
                         <p class="text-muted small mb-3">{{ Str::limit($spotlight->description ?: 'Crispy, flavorful, and rolled fresh in our Mankilam kitchen.', 90) }}</p>
-                        <div class="fs-5 fw-extrabold text-danger">₱{{ number_format($spotlight->unit_price, 2) }} <span class="fs-6 fw-normal text-muted">/ {{ $spotlight->unit }}</span></div>
+                        <div class="fs-5 fw-extrabold text-danger">
+                            ₱{{ number_format($spotlightPrice, 2) }} <span class="fs-6 fw-normal text-muted">/ {{ $spotlightUnit }}</span>
+                        </div>
+                        @if(count($spotlightOptions) > 1 || $spotlightVariants !== [])
+                            <div class="small text-muted mt-1">
+                                @if(count($spotlightOptions) > 1)
+                                    {{ collect($spotlightOptions)->map(fn ($o) => $o['label'].' ₱'.number_format($o['price'], 0))->implode(' · ') }}
+                                @endif
+                                @if($spotlightVariants !== [])
+                                    @if(count($spotlightOptions) > 1) &middot; @endif
+                                    {{ implode(' / ', $spotlightVariants) }}
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 </div>
             @else

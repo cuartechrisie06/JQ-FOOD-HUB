@@ -159,10 +159,23 @@
                 </td>
                 <td>
                     <div class="fw-semibold">{{ $product->product_name }}</div>
-                    <div class="small text-muted">{{ $product->unit }} · {{ $product->lead_time_days }}d lead time</div>
+                    <div class="small text-muted">
+                        {{ $product->unit }} · {{ $product->lead_time_days }}d lead time
+                        @if($product->hasVariantOptions())
+                            · <span class="text-dark fw-semibold">{{ implode(' / ', $product->normalizedVariantOptions()) }}</span>
+                        @endif
+                    </div>
                 </td>
                 <td>{{ $product->category?->category_name ?? '—' }}</td>
-                <td>₱{{ number_format($product->unit_price, 2) }}</td>
+                <td>
+                    @if($product->hasPriceOptions())
+                        @foreach($product->normalizedPriceOptions() as $opt)
+                            <div class="small text-nowrap"><strong>{{ $opt['label'] }}:</strong> ₱{{ number_format($opt['price'], 2) }}</div>
+                        @endforeach
+                    @else
+                        ₱{{ number_format($product->unit_price, 2) }}
+                    @endif
+                </td>
                 <td>
                     <form method="POST" action="{{ route('admin.products.stock', $product) }}" class="d-inline-flex align-items-center gap-1">
                         @csrf @method('PATCH')

@@ -11,11 +11,20 @@ class OrderItem extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['order_id', 'product_id', 'package_id', 'quantity', 'unit_price', 'subtotal'];
+    protected $fillable = ['order_id', 'product_id', 'package_id', 'selected_options', 'quantity', 'unit_price', 'subtotal'];
 
     protected function casts(): array
     {
         return ['unit_price' => 'decimal:2', 'subtotal' => 'decimal:2'];
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        $base = $this->product->product_name ?? $this->foodPackage->package_name ?? 'Item unavailable';
+
+        return $this->selected_options
+            ? "{$base} ({$this->selected_options})"
+            : $base;
     }
 
     public function order(): BelongsTo

@@ -183,9 +183,9 @@ class AdminReportingController extends Controller
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
                 if ($item->product) {
-                    $id = $item->product->product_id;
-                    $products[$id] ??= ['name' => $item->product->product_name, 'quantity' => 0];
-                    $products[$id]['quantity'] += $item->quantity;
+                    $key = $item->product->product_id.'|'.($item->selected_options ?? '');
+                    $products[$key] ??= ['name' => $item->display_name, 'quantity' => 0];
+                    $products[$key]['quantity'] += $item->quantity;
                 }
 
                 if ($item->foodPackage) {

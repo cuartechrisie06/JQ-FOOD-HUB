@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CartService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -21,17 +22,18 @@ class CheckoutController extends Controller
 {
     public function create(): View|RedirectResponse
     {
-        $cart = request()->session()->get('cart', []);
+        $cart = CartService::normalize(request()->session()->get('cart', []));
         if ($cart === []) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'Your cart is empty.']);
         }
 
+        $productIds = array_values(array_unique(array_column($cart, 'product_id')));
         $products = Product::with('category')
-            ->whereIn('product_id', array_keys($cart))
+            ->whereIn('product_id', $productIds)
             ->get()
             ->keyBy('product_id');
 
-        if ($products->count() !== count($cart)) {
+        if ($products->count() !== count($productIds)) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'A product in your cart no longer exists. Remove it before checkout.']);
         }
 
@@ -39,13 +41,9 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->withErrors(['cart' => 'Unavailable products must be removed before checkout.']);
         }
 
-        foreach ($cart as $productId => $quantity) {
-            $product = $products->get($productId);
-            if ((int) $quantity > $product->stock_qty) {
-                return redirect()->route('cart.index')->withErrors([
-                    'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
-                ]);
-            }
+        $optionError = $this->validateCartOptionsAndStock($products, $cart);
+        if ($optionError !== null) {
+            return redirect()->route('cart.index')->withErrors(['cart' => $optionError]);
         }
 
         $summary = $this->summarizeCart($products, $cart, auth()->user());
@@ -76,7 +74,7 @@ class CheckoutController extends Controller
                 ->with('status', 'This checkout form was already submitted. Please check your orders below.');
         }
 
-        $cart = $request->session()->get('cart', []);
+        $cart = CartService::normalize($request->session()->get('cart', []));
         if ($cart === []) {
             return redirect()->route('cart.index')->withErrors(['cart' => 'Your cart is empty.']);
         }
@@ -98,13 +96,14 @@ class CheckoutController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $productIds = array_values(array_unique(array_column($cart, 'product_id')));
             $products = Product::with('category')
-                ->whereIn('product_id', array_keys($cart))
+                ->whereIn('product_id', $productIds)
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('product_id');
 
-            if ($products->count() !== count($cart)) {
+            if ($products->count() !== count($productIds)) {
                 throw ValidationException::withMessages([
                     'cart' => 'A product in your cart no longer exists. Remove it before checkout.',
                 ]);
@@ -116,13 +115,11 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            foreach ($cart as $productId => $quantity) {
-                $product = $products->get($productId);
-                if ((int) $quantity > $product->stock_qty) {
-                    throw ValidationException::withMessages([
-                        'cart' => "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.",
-                    ]);
-                }
+            $optionError = $this->validateCartOptionsAndStock($products, $cart);
+            if ($optionError !== null) {
+                throw ValidationException::withMessages([
+                    'cart' => $optionError,
+                ]);
             }
 
             $summary = $this->summarizeCart($products, $cart, $request->user());
@@ -221,6 +218,7 @@ class CheckoutController extends Controller
                 $order->items()->create([
                     'product_id' => $line['product']->product_id,
                     'package_id' => null,
+                    'selected_options' => $line['selected_options'],
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'subtotal' => $line['subtotal'],
@@ -257,25 +255,67 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Validate product options and combined stock quantities across cart lines.
+     *
+     * @param  Collection<int, Product>  $products
+     * @param  array<string, array{key: string, product_id: int, quantity: int, price_option: ?string, variant_option: ?string}>  $cart
+     */
+    private function validateCartOptionsAndStock(Collection $products, array $cart): ?string
+    {
+        $totalsByProduct = [];
+
+        foreach ($cart as $line) {
+            /** @var Product $product */
+            $product = $products->get($line['product_id']);
+
+            if ($product->hasPriceOptions() && $product->findPriceOption($line['price_option']) === null) {
+                return "Please re-select a valid pack size for {$product->product_name}.";
+            }
+
+            if ($product->hasVariantOptions() && ! in_array($line['variant_option'], $product->normalizedVariantOptions(), true)) {
+                $choices = implode(' or ', $product->normalizedVariantOptions());
+
+                return "Please choose {$choices} for {$product->product_name} before checkout.";
+            }
+
+            $totalsByProduct[$product->product_id] = ($totalsByProduct[$product->product_id] ?? 0) + $line['quantity'];
+        }
+
+        foreach ($totalsByProduct as $productId => $totalQty) {
+            /** @var Product $product */
+            $product = $products->get($productId);
+            if ($totalQty > $product->stock_qty) {
+                return "Only {$product->stock_qty} {$product->unit}(s) available in stock for {$product->product_name}.";
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Compute cart line items, order type, down payment, and remaining balance.
      *
      * @param  Collection<int, Product>  $products
-     * @param  array<int, int>  $cart
+     * @param  array<string, array{key: string, product_id: int, quantity: int, price_option: ?string, variant_option: ?string}>  $cart
      */
     private function summarizeCart(Collection $products, array $cart, User $user): array
     {
         $totalCents = 0;
         $containsPackedLunch = false;
-        $bulkQuantity = false;
+        $totalsByProduct = [];
+        $totalQuantity = 0;
         $lines = [];
 
-        foreach ($cart as $productId => $quantity) {
-            $product = $products->get($productId);
-            $quantity = (int) $quantity;
-            $unitCents = (int) round((float) $product->unit_price * 100);
+        foreach ($cart as $line) {
+            /** @var Product $product */
+            $product = $products->get($line['product_id']);
+            $quantity = (int) $line['quantity'];
+            $unitPrice = $product->resolveUnitPrice($line['price_option']);
+            $unitCents = (int) round($unitPrice * 100);
             $subtotalCents = $unitCents * $quantity;
             $totalCents += $subtotalCents;
-            $bulkQuantity = $bulkQuantity || $quantity >= 10;
+            $totalQuantity += $quantity;
+            $totalsByProduct[$product->product_id] = ($totalsByProduct[$product->product_id] ?? 0) + $quantity;
 
             $categoryName = $product->category?->category_name;
             if (in_array($categoryName, ['Packed Lunch', 'Packed Meals'], true)) {
@@ -285,13 +325,17 @@ class CheckoutController extends Controller
             $lines[] = [
                 'product' => $product,
                 'quantity' => $quantity,
+                'price_option' => $line['price_option'],
+                'variant_option' => $line['variant_option'],
+                'selected_options' => $product->formatSelectedOptions($line['variant_option'], $line['price_option']),
+                'unit_label' => $product->resolveUnitLabel($line['price_option']),
                 'unit_price' => $unitCents / 100,
                 'subtotal' => $subtotalCents / 100,
             ];
         }
 
+        $bulkQuantity = collect($totalsByProduct)->contains(fn (int $qty) => $qty >= 10);
         $customerIsBusiness = $user->customer_type === 'Business';
-        $totalQuantity = array_sum(array_map('intval', $cart));
         $orderType = $containsPackedLunch
             ? 'Packed Lunch'
             : (($bulkQuantity || ($customerIsBusiness && $totalQuantity >= 10)) ? 'Bulk' : 'Regular');

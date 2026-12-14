@@ -176,6 +176,9 @@
                                 <div>
                                     <span class="fw-semibold text-dark">{{ $item['product']->product_name }}</span>
                                     <span class="text-muted">&times; {{ $item['quantity'] }}</span>
+                                    @if(! empty($item['selected_options']))
+                                        <div class="text-muted" style="font-size: 0.78rem;">{{ $item['selected_options'] }}</div>
+                                    @endif
                                 </div>
                                 <span class="text-nowrap fw-bold text-dark">₱{{ number_format($item['subtotal'], 2) }}</span>
                             </li>

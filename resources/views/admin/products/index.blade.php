@@ -30,7 +30,7 @@
 <tbody>
 @forelse($products as $product)
 <tr>
-<td><img src="{{ $product->image_url }}" alt="" class="rounded-2" style="width:56px;height:42px;object-fit:cover">@unless($product->has_image)<div class="badge-status badge-warning mt-1"><i class="bi bi-camera" aria-hidden="true"></i> No photo</div>@endunless</td><td>{{ $product->product_name }}</td><td>{{ $product->category->category_name }}</td><td>₱{{ number_format($product->unit_price, 2) }}</td><td>{{ $product->stock_qty }}</td><td>{{ $product->lead_time_days }} day(s)</td>
+<td><img src="{{ $product->image_url }}" alt="" class="rounded-2" style="width:56px;height:42px;object-fit:cover">@unless($product->has_image)<div class="badge-status badge-warning mt-1"><i class="bi bi-camera" aria-hidden="true"></i> No photo</div>@endunless</td><td>{{ $product->product_name }}@if($product->hasVariantOptions())<div class="small text-muted">{{ implode(' / ', $product->normalizedVariantOptions()) }}</div>@endif</td><td>{{ $product->category->category_name }}</td><td>@if($product->hasPriceOptions())@foreach($product->normalizedPriceOptions() as $opt)<div class="small text-nowrap"><strong>{{ $opt['label'] }}:</strong> ₱{{ number_format($opt['price'], 2) }}</div>@endforeach@else₱{{ number_format($product->unit_price, 2) }}@endif</td><td>{{ $product->stock_qty }}</td><td>{{ $product->lead_time_days }} day(s)</td>
 <td><span class="badge-status {{ $product->is_available ? 'badge-success' : 'badge-secondary' }}">{{ $product->is_available ? 'Active' : 'Deactivated' }}</span></td>
 <td class="text-end text-nowrap">
 <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.products.edit', $product) }}">Edit</a>

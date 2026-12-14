@@ -13,6 +13,11 @@ class CartQuantityRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['quantity' => ['required', 'integer', 'min:1', 'max:999']];
+        return [
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'price_option' => ['nullable', 'string', 'max:50'],
+            'variant_option' => ['nullable', 'string', 'max:50'],
+            'cart_key' => ['nullable', 'string', 'max:64'],
+        ];
     }
 }

@@ -110,6 +110,9 @@
                             <tr>
                                 <td class="fw-semibold text-dark">
                                     {{ $item->product->product_name ?? $item->foodPackage->package_name ?? 'Item' }}
+                                    @if($item->selected_options)
+                                        <span class="badge bg-light text-dark border ms-1 fw-semibold">{{ $item->selected_options }}</span>
+                                    @endif
                                 </td>
                                 <td class="text-center">{{ $item->quantity }}</td>
                                 <td class="text-end">₱{{ number_format((float) $item->unit_price, 2) }}</td>

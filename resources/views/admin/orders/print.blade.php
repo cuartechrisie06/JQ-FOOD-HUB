@@ -60,7 +60,7 @@
         <tbody>
             @foreach($order->items as $item)
                 <tr>
-                    <td>{{ $item->product->product_name ?? $item->foodPackage->package_name ?? 'Item' }}</td>
+                    <td>{{ $item->display_name }}</td>
                     <td class="num">{{ $item->quantity }}</td>
                     <td class="num">₱{{ number_format((float) $item->unit_price, 2) }}</td>
                     <td class="num">₱{{ number_format((float) $item->subtotal, 2) }}</td>

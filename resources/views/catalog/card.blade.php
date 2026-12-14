@@ -1,8 +1,14 @@
 @php
     $role = auth()->check() ? auth()->user()->role->role_name : null;
     $inStock = $product->is_available && $product->stock_qty > 0;
+    $priceOptions = $product->normalizedPriceOptions();
+    $variantOptions = $product->normalizedVariantOptions();
+    $defaultOption = $priceOptions[0] ?? null;
+    $displayPrice = $defaultOption ? $defaultOption['price'] : (float) $product->unit_price;
+    $displayUnit = $defaultOption ? $defaultOption['label'] : $product->unit;
+    $cardUid = 'card-'.$product->product_id.'-'.substr(md5(uniqid('', true)), 0, 6);
 @endphp
-<div class="card h-100 card-hover position-relative product-card">
+<div class="card h-100 card-hover position-relative product-card" data-product-options-scope>
     <div class="image-container-overflow position-relative bg-light">
         <a href="{{ route('products.show', $product) }}" class="d-block" tabindex="-1" aria-hidden="true">
             <img class="product-image" src="{{ $product->image_url }}" data-fallback="{{ asset('images/placeholder-product.svg') }}" alt="" loading="lazy" width="600" height="450">
@@ -30,27 +36,123 @@
         @endif
 
         <div class="d-flex align-items-baseline gap-1 mt-auto mb-2 pt-1">
-            <span class="fs-5 fw-extrabold text-danger">₱{{ number_format($product->unit_price, 2) }}</span>
-            <span class="text-muted small">/ {{ $product->unit }}</span>
+            <span class="fs-5 fw-extrabold text-danger" data-option-price>₱{{ number_format($displayPrice, 2) }}</span>
+            <span class="text-muted small">/ <span data-option-unit>{{ $displayUnit }}</span></span>
         </div>
 
-        <div class="pt-1">
-            @if(! $inStock)
-                <button class="btn btn-sm btn-outline-secondary w-100 py-2" type="button" disabled>Sold out</button>
-            @elseif($role === 'Customer')
-                <form method="POST" action="{{ route('cart.store', $product) }}" data-once>
-                    @csrf
-                    <input type="hidden" name="quantity" value="1">
-                    <button class="btn btn-sm btn-jq w-100 py-2" type="submit">
-                        <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
-                    </button>
-                </form>
-            @elseif($role === null)
-                <a class="btn btn-sm btn-jq w-100 py-2" href="{{ route('login') }}">
-                    <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
-                    <span class="visually-hidden">(log in required)</span>
-                </a>
+        @if(! $inStock)
+            @if($priceOptions !== [] || $variantOptions !== [])
+                <div class="small text-muted mb-2">
+                    @foreach($priceOptions as $opt)
+                        <span class="badge bg-light text-dark border me-1 mb-1">{{ $opt['label'] }} · ₱{{ number_format($opt['price'], 0) }}</span>
+                    @endforeach
+                    @if($variantOptions !== [])
+                        <div class="mt-1">Choices: {{ implode(' / ', $variantOptions) }}</div>
+                    @endif
+                </div>
             @endif
-        </div>
+            <div class="pt-1">
+                <button class="btn btn-sm btn-outline-secondary w-100 py-2" type="button" disabled>Sold out</button>
+            </div>
+        @elseif($role === 'Customer')
+            <form method="POST" action="{{ route('cart.store', $product) }}" class="pt-1" data-once>
+                @csrf
+                <input type="hidden" name="quantity" value="1">
+
+                @if($priceOptions !== [])
+                    <div class="mb-2">
+                        <div class="option-group-label">Pack size</div>
+                        <div class="option-pills" role="radiogroup" aria-label="Pack size for {{ $product->product_name }}">
+                            @foreach($priceOptions as $optIndex => $opt)
+                                @php $optId = $cardUid.'-size-'.$optIndex; @endphp
+                                <label class="option-pill" for="{{ $optId }}">
+                                    <input
+                                        type="radio"
+                                        id="{{ $optId }}"
+                                        name="price_option"
+                                        value="{{ $opt['label'] }}"
+                                        data-price-option-input
+                                        data-price="{{ number_format($opt['price'], 2, '.', '') }}"
+                                        data-unit="{{ $opt['label'] }}"
+                                        @checked($optIndex === 0)
+                                        required
+                                    >
+                                    <span>{{ $opt['label'] }} <strong>₱{{ number_format($opt['price'], 0) }}</strong></span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if($variantOptions !== [])
+                    <div class="mb-2">
+                        <div class="option-group-label">Choose filling <span class="text-danger">*</span></div>
+                        <div class="option-pills" role="radiogroup" aria-label="Choose filling for {{ $product->product_name }}">
+                            @foreach($variantOptions as $varIndex => $variant)
+                                @php $varId = $cardUid.'-var-'.$varIndex; @endphp
+                                <label class="option-pill" for="{{ $varId }}">
+                                    <input
+                                        type="radio"
+                                        id="{{ $varId }}"
+                                        name="variant_option"
+                                        value="{{ $variant }}"
+                                        required
+                                    >
+                                    <span>{{ $variant }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <button class="btn btn-sm btn-jq w-100 py-2" type="submit">
+                    <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
+                </button>
+            </form>
+        @else
+            @if($priceOptions !== [])
+                <div class="mb-2">
+                    <div class="option-group-label">Pack sizes</div>
+                    <div class="option-pills" role="radiogroup" aria-label="Preview pack sizes for {{ $product->product_name }}">
+                        @foreach($priceOptions as $optIndex => $opt)
+                            @php $optId = $cardUid.'-preview-'.$optIndex; @endphp
+                            <label class="option-pill" for="{{ $optId }}">
+                                <input
+                                    type="radio"
+                                    id="{{ $optId }}"
+                                    name="{{ $cardUid }}-preview-size"
+                                    value="{{ $opt['label'] }}"
+                                    data-price-option-input
+                                    data-price="{{ number_format($opt['price'], 2, '.', '') }}"
+                                    data-unit="{{ $opt['label'] }}"
+                                    @checked($optIndex === 0)
+                                >
+                                <span>{{ $opt['label'] }} <strong>₱{{ number_format($opt['price'], 0) }}</strong></span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($variantOptions !== [])
+                <div class="mb-2">
+                    <div class="option-group-label">Available in</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach($variantOptions as $variant)
+                            <span class="badge bg-light text-dark border fw-semibold">{{ $variant }}</span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($role === null)
+                <div class="pt-1">
+                    <a class="btn btn-sm btn-jq w-100 py-2" href="{{ route('login') }}">
+                        <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
+                        <span class="visually-hidden">(log in required)</span>
+                    </a>
+                </div>
+            @endif
+        @endif
     </div>
 </div>

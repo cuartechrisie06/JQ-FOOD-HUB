@@ -676,9 +676,47 @@ function initCooldownButtons() {
     });
 }
 
+function initProductOptionSelectors() {
+    const formatPhp = (value) => {
+        const amount = Number(value);
+        if (!Number.isFinite(amount)) return '';
+        return `₱${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    const syncOption = (input) => {
+        const scope = input.closest('[data-product-options-scope]');
+        if (!scope) return;
+
+        const priceEl = scope.querySelector('[data-option-price]');
+        const unitEl = scope.querySelector('[data-option-unit]');
+        const detailUnitEl = scope.querySelector('[data-option-unit-detail]');
+
+        if (priceEl && input.dataset.price !== undefined) {
+            priceEl.textContent = formatPhp(input.dataset.price);
+        }
+        if (unitEl && input.dataset.unit !== undefined) {
+            unitEl.textContent = input.dataset.unit;
+        }
+        if (detailUnitEl && input.dataset.unit !== undefined) {
+            const label = input.dataset.unit;
+            detailUnitEl.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+        }
+    };
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && target.hasAttribute('data-price-option-input') && target.checked) {
+            syncOption(target);
+        }
+    });
+
+    document.querySelectorAll('input[data-price-option-input]:checked').forEach(syncOption);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initConfirmAndOnce();
     initQuantitySteppers();
+    initProductOptionSelectors();
     initMisc();
     initPasswordToggles();
     initCooldownButtons();

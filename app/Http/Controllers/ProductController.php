@@ -30,8 +30,7 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-        $data['is_available'] = $request->boolean('is_available');
+        $data = $this->prepareProductPayload($request);
         $data['created_at'] = now();
 
         if ($request->hasFile('image')) {
@@ -54,8 +53,7 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $data = $request->validated();
-        $data['is_available'] = $request->boolean('is_available');
+        $data = $this->prepareProductPayload($request);
 
         if ($request->hasFile('image')) {
             if ($product->image_path) {
@@ -68,6 +66,50 @@ class ProductController extends Controller
         $product->update($data);
 
         return redirect()->route('admin.products.index')->with('status', 'Product updated.');
+    }
+
+    private function prepareProductPayload(ProductRequest $request): array
+    {
+        $data = $request->validated();
+        $data['is_available'] = $request->boolean('is_available');
+
+        $rawPriceOptions = $data['price_options'] ?? [];
+        $priceOptions = [];
+        foreach ($rawPriceOptions as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            $label = trim((string) ($entry['label'] ?? ''));
+            $price = $entry['price'] ?? null;
+            if ($label !== '' && is_numeric($price)) {
+                $priceOptions[] = [
+                    'label' => $label,
+                    'price' => round((float) $price, 2),
+                ];
+            }
+        }
+        $data['price_options'] = $priceOptions !== [] ? $priceOptions : null;
+
+        if ($priceOptions !== []) {
+            $data['unit'] = substr($priceOptions[0]['label'], 0, 20);
+            $data['unit_price'] = $priceOptions[0]['price'];
+        }
+
+        $variantsText = trim((string) ($data['variant_options_text'] ?? ''));
+        $variants = [];
+        if ($variantsText !== '') {
+            foreach (explode(',', $variantsText) as $part) {
+                $choice = trim($part);
+                if ($choice !== '' && ! in_array($choice, $variants, true)) {
+                    $variants[] = substr($choice, 0, 50);
+                }
+            }
+        }
+        $data['variant_options'] = $variants !== [] ? $variants : null;
+
+        unset($data['variant_options_text']);
+
+        return $data;
     }
 
     public function destroy(Product $product): RedirectResponse
