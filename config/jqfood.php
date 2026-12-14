@@ -18,6 +18,7 @@ return [
     'owner_name' => env('OWNER_NAME', env('JQ_OWNER_NAME', 'JQ Food Hub Owner')),
     'owner_phone' => env('OWNER_PHONE', env('JQ_OWNER_PHONE', '')),
     'owner_address' => env('OWNER_ADDRESS', env('JQ_OWNER_ADDRESS', 'Villa Patricia Subd., Mankilam, Tagum City')),
+    'promote_admin_emails' => env('PROMOTE_ADMIN_EMAILS', ''),
 
     // Shown on the checkout page when the customer picks E-Wallet / Bank Transfer.
     // Leave blank to show a generic "we will message you" note instead.

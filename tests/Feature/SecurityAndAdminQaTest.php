@@ -985,6 +985,20 @@ class SecurityAndAdminQaTest extends TestCase
         $this->assertNotSame($oldRemember, $this->customer->fresh()->remember_token);
     }
 
+    public function test_admins_promote_command_promotes_customers_without_touching_owner(): void
+    {
+        $adminRole = Role::where('role_name', 'Admin')->firstOrFail();
+        $ownerRole = Role::where('role_name', 'Owner')->firstOrFail();
+
+        $this->artisan('admins:promote', [
+            '--email' => [$this->customer->email, $this->owner->email, 'missing@example.com'],
+        ])->assertSuccessful();
+
+        $this->assertSame($adminRole->role_id, $this->customer->fresh()->role_id);
+        $this->assertSame('Active', $this->customer->fresh()->status);
+        $this->assertSame($ownerRole->role_id, $this->owner->fresh()->role_id);
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([
