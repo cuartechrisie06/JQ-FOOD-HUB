@@ -93,11 +93,15 @@ class PublicCatalogTest extends TestCase
 
     public function test_public_pages_render(): void
     {
-        $this->get('/')->assertOk()->assertSee('Best Sellers');
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Best Sellers')
+            ->assertSee('"@context":"https://schema.org"', false)
+            ->assertDontSee('$__contextArgs', false);
         $this->get('/packages')->assertRedirect(route('menu.index', ['tab' => 'packages']));
         $this->get('/menu')->assertOk();
         $this->get('/about')->assertOk()->assertSee('Our Story');
-        $this->get('/contact')->assertOk()->assertSee('Mankilam');
+        $this->get('/contact')->assertOk()->assertSee('Mankilam')->assertSee('Open in Google Maps');
         $this->get('/reviews')->assertOk()->assertSee('No approved reviews yet');
     }
 

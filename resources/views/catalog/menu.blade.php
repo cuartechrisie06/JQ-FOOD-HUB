@@ -47,7 +47,7 @@
         <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="col-md-{{ $tab === 'lumpias' ? '7' : '10' }}">
             <label class="form-label" for="search">Search {{ strtolower($tabs[$tab]['label']) }}</label>
-            <input class="form-control" id="search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'lumpias' ? 'Shanghai, cheesesticks…' : 'Chicken, pancit, lumpia…' }}">
+            <input class="form-control" id="search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'lumpias' ? 'Fresh lumpia, ubod, shanghai…' : 'Chicken, pancit, lumpia…' }}">
         </div>
         @if($tab === 'lumpias')
             <div class="col-md-3"><label class="form-label" for="sort">Sort by</label><select class="form-select" id="sort" name="sort"><option value="name">Name (A–Z)</option><option value="price_low" @selected(request('sort') === 'price_low')>Price: Low to High</option><option value="price_high" @selected(request('sort') === 'price_high')>Price: High to Low</option></select></div>

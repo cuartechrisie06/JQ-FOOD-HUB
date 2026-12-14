@@ -59,9 +59,11 @@
     <div class="col-lg-7">
         <div class="card overflow-hidden h-100">
             <div class="card-body p-0 d-flex flex-column">
-                <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between">
+                <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
                     <span class="small fw-bold text-dark"><i class="bi bi-map me-1 text-danger" aria-hidden="true"></i> Tagum City Kitchen Map</span>
-                    
+                    <a class="small fw-semibold text-danger text-decoration-none" href="https://www.google.com/maps/search/?api=1&query=Villa+Patricia+Subd+Mankilam+Tagum+City" target="_blank" rel="noopener">
+                        Open in Google Maps <i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
+                    </a>
                 </div>
                 <div class="ratio ratio-16x9 flex-grow-1" style="min-height: 340px;">
                     <iframe 

@@ -35,7 +35,7 @@
             <p class="small text-muted mb-2 line-clamp-2">{{ $product->description }}</p>
         @endif
 
-        <div class="d-flex align-items-baseline gap-1 mt-auto mb-2 pt-1">
+        <div class="d-flex align-items-baseline gap-1 mb-2 pt-1">
             <span class="fs-5 fw-extrabold text-danger" data-option-price>₱{{ number_format($displayPrice, 2) }}</span>
             <span class="text-muted small">/ <span data-option-unit>{{ $displayUnit }}</span></span>
         </div>
@@ -51,11 +51,11 @@
                     @endif
                 </div>
             @endif
-            <div class="pt-1">
+            <div class="mt-auto pt-2">
                 <button class="btn btn-sm btn-outline-secondary w-100 py-2" type="button" disabled>Sold out</button>
             </div>
         @elseif($role === 'Customer')
-            <form method="POST" action="{{ route('cart.store', $product) }}" class="pt-1" data-once>
+            <form method="POST" action="{{ route('cart.store', $product) }}" class="d-flex flex-column flex-grow-1" data-once data-option-validate>
                 @csrf
                 <input type="hidden" name="quantity" value="1">
 
@@ -85,7 +85,7 @@
                 @endif
 
                 @if($variantOptions !== [])
-                    <div class="mb-2">
+                    <div class="mb-2" data-required-option-group>
                         <div class="option-group-label">Choose filling <span class="text-danger">*</span></div>
                         <div class="option-pills" role="radiogroup" aria-label="Choose filling for {{ $product->product_name }}">
                             @foreach($variantOptions as $varIndex => $variant)
@@ -102,12 +102,17 @@
                                 </label>
                             @endforeach
                         </div>
+                        <div class="option-validation-msg text-danger small mt-1" hidden role="alert">
+                            <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Please choose {{ implode(' or ', $variantOptions) }}.
+                        </div>
                     </div>
                 @endif
 
-                <button class="btn btn-sm btn-jq w-100 py-2" type="submit">
-                    <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
-                </button>
+                <div class="mt-auto pt-2">
+                    <button class="btn btn-sm btn-jq w-100 py-2" type="submit">
+                        <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
+                    </button>
+                </div>
             </form>
         @else
             @if($priceOptions !== [])
@@ -146,7 +151,7 @@
             @endif
 
             @if($role === null)
-                <div class="pt-1">
+                <div class="mt-auto pt-2">
                     <a class="btn btn-sm btn-jq w-100 py-2" href="{{ route('login') }}">
                         <i class="bi bi-cart-plus-fill" aria-hidden="true"></i> Add to Cart
                         <span class="visually-hidden">(log in required)</span>

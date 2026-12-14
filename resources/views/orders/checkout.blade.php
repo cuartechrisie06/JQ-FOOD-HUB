@@ -141,8 +141,8 @@
                 </div>
 
                 {{-- Payment instructions appear for the selected method --}}
-                <div class="alert alert-warning border-0 mt-3 mb-0" data-pay-panel="E-Wallet" hidden role="note">
-                    <div class="fw-bold mb-2"><i class="bi bi-phone me-1" aria-hidden="true"></i> {{ $pay['ewallet_name'] ?? 'GCash' }} payment details ({{ $downpayment > 0 ? '50% Down Payment' : 'Full Payment' }})</div>
+                <div class="gcash-pay-panel mt-3" data-pay-panel="E-Wallet" hidden role="note">
+                    <div class="fw-bold text-dark mb-2"><i class="bi bi-phone text-primary me-1" aria-hidden="true"></i> {{ $pay['ewallet_name'] ?? 'GCash' }} payment details ({{ $downpayment > 0 ? '50% Down Payment' : 'Full Payment' }})</div>
                     @include('orders._gcash-qr', [
                         'pay' => $pay,
                         'paymentLabel' => $downpayment > 0 ? 'Required 50% down payment' : 'Full payment amount',

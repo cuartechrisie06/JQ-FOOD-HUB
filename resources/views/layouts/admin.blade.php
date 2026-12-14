@@ -38,11 +38,14 @@
                 </a>
 
                 <div class="nav-header">Operations</div>
-                @php($pendingCateringCount = \App\Models\CateringBooking::where('status', 'Pending')->whereNull('order_id')->count())
-                <a class="nav-item-link {{ request()->routeIs('admin.orders.*', 'admin.catering-bookings.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}" @if(request()->routeIs('admin.orders.*', 'admin.catering-bookings.*')) aria-current="page" @endif>
+                @php
+                    $pendingCateringCount = \App\Models\CateringBooking::where('status', 'Pending')->whereNull('order_id')->count();
+                    $ordersNavActive = request()->routeIs('admin.orders.*', 'admin.catering-bookings.*');
+                @endphp
+                <a class="nav-item-link {{ $ordersNavActive ? 'active' : '' }}" href="{{ route('admin.orders.index') }}" @if($ordersNavActive) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-receipt" aria-hidden="true"></i> Orders</span>
                     @if($pendingCateringCount > 0)
-                        <span class="badge bg-warning text-dark rounded-pill px-2" title="{{ $pendingCateringCount }} pending catering request(s)">{{ $pendingCateringCount }}<span class="visually-hidden"> pending catering requests</span></span>
+                        <span class="badge {{ $ordersNavActive ? 'bg-dark text-warning' : 'bg-warning text-dark' }} rounded-pill px-2" title="{{ $pendingCateringCount }} pending catering request(s)">{{ $pendingCateringCount }}<span class="visually-hidden"> pending catering requests</span></span>
                     @endif
                 </a>
                 <a class="nav-item-link {{ request()->routeIs('admin.prep-sheet*') ? 'active' : '' }}" href="{{ route('admin.prep-sheet') }}" @if(request()->routeIs('admin.prep-sheet*')) aria-current="page" @endif>
@@ -68,7 +71,7 @@
                 </a>
                 <a class="nav-item-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*')) aria-current="page" @endif>
                     <span class="link-inner"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</span>
-                    @php($unreadCount = auth()->user()->notifications()->where('is_read', false)->count())
+                    @php $unreadCount = auth()->user()->notifications()->where('is_read', false)->count(); @endphp
                     @if($unreadCount > 0)
                         <span class="badge bg-danger rounded-pill px-2">{{ $unreadCount }}<span class="visually-hidden"> unread</span></span>
                     @endif

@@ -422,6 +422,21 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 .option-pill input:focus-visible + span {
     box-shadow: var(--jq-focus);
 }
+.option-pills.is-invalid-group {
+    padding: 0.3rem;
+    border-radius: var(--jq-radius-sm);
+    border: 1.5px solid var(--jq-red);
+    background: var(--jq-red-light);
+}
+
+/* ---- GCash checkout payment panel ---- */
+.gcash-pay-panel {
+    background: #f8fbff;
+    border: 1.5px solid #cfe2ff;
+    border-left: 4px solid #007dfe;
+    border-radius: var(--jq-radius-md);
+    padding: 1rem 1.15rem;
+}
 
 /* ---- Category chips ---- */
 .chip-row { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: thin; }
@@ -451,10 +466,22 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
 .qty-stepper.qty-lg input { width: 70px; font-size: 1.15rem; }
 .qty-stepper.qty-lg button { width: 46px; }
 
-/* ---- Cart: stacked cards on phones ---- */
+/* ---- Cart: stacked cards on phones, single row on >= 576px ---- */
 .cart-line { display: flex; gap: 0.9rem; padding: 1rem; border-bottom: 1px solid var(--jq-border); }
 .cart-line:last-child { border-bottom: 0; }
 .cart-line img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--jq-radius-sm); flex-shrink: 0; }
+.cart-line-controls {
+    width: 100%;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--jq-border);
+}
+@media (min-width: 576px) {
+    .cart-line-controls {
+        width: auto;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
 
 /* ---- Checkout payment options ---- */
 .pay-option { display: block; cursor: pointer; margin: 0; height: 100%; }

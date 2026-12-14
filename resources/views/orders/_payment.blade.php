@@ -98,11 +98,12 @@
                                     @else
                                         <div class="text-muted">Payment details will be shared by the shop. Message us on Messenger.</div>
                                     @endif
+                                    <div class="text-muted mt-1">Use <strong>{{ $ref }}</strong> as your payment reference.</div>
                                 </div>
                                 <div class="mb-2" data-pay-info="Cash" @if($selectedMethod !== 'Cash') hidden @endif>
                                     <div class="text-muted">No upload needed. Hand the amount to our staff and we will mark it received.</div>
+                                    <div class="text-muted mt-1">Order reference: <strong>{{ $ref }}</strong>.</div>
                                 </div>
-                                <div class="text-muted">Use <strong>{{ $ref }}</strong> as your payment reference.</div>
                             </div>
                         </div>
 

@@ -3,7 +3,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-1">Manage Users</h1>
+        <h1 class="h3 fw-bold text-dark mb-1">Manage Users</h1>
         <p class="text-muted small mb-0">Admin and Owner role assignments are managed directly in the database for security.</p>
     </div>
 </div>

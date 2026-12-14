@@ -260,6 +260,16 @@
                                 </a>
                             </div>
                             <span class="badge bg-light text-secondary border small">{{ $order->order_type }}</span>
+                            @if($order->items->isNotEmpty())
+                                <div class="small text-muted mt-1" style="max-width: 220px;">
+                                    @foreach($order->items->take(2) as $orderItem)
+                                        <div class="text-truncate">{{ $orderItem->quantity }}&times; {{ $orderItem->display_name }}</div>
+                                    @endforeach
+                                    @if($order->items->count() > 2)
+                                        <div class="text-secondary">+{{ $order->items->count() - 2 }} more item(s)</div>
+                                    @endif
+                                </div>
+                            @endif
                             <div class="mt-1">
                                 <a href="{{ route('admin.orders.show', $order) }}" class="small text-decoration-none fw-semibold">Details &rarr;</a>
                             </div>
@@ -274,8 +284,10 @@
                         </td>
                         <td class="fw-bold text-danger text-nowrap">
                             <div>₱{{ number_format($order->total_amount, 2) }}</div>
-                            @php($verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount'))
-                            @php($balance = max(0, round((float) $order->total_amount - $verifiedPaid, 2)))
+                            @php
+                                $verifiedPaid = (float) $order->payments->where('status', 'Verified')->sum('amount');
+                                $balance = max(0, round((float) $order->total_amount - $verifiedPaid, 2));
+                            @endphp
                             @if($verifiedPaid > 0 && $balance > 0)
                                 <div class="small fw-normal text-muted">Bal: ₱{{ number_format($balance, 2) }}</div>
                             @elseif($balance === 0.0 && $verifiedPaid > 0)
@@ -285,7 +297,7 @@
                         <td>
                             <span class="badge-status {{ $payClass }}">{{ $payLabel }}</span>
                             @if($order->payments->isNotEmpty())
-                                @php($latestPayment = $order->payments->last())
+                                @php $latestPayment = $order->payments->last(); @endphp
                                 <div class="small text-muted mt-1">{{ $latestPayment->payment_method }}</div>
                                 @if($latestPayment->status === 'Verified' && $latestPayment->proof_image)
                                     <button type="button"

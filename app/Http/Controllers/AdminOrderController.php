@@ -70,7 +70,7 @@ class AdminOrderController extends Controller
             'method' => ['nullable', 'in:Pickup,Delivery'],
         ]);
 
-        $orders = Order::with(['user', 'calendar', 'items.product', 'payments'])
+        $orders = Order::with(['user', 'calendar', 'items.product', 'items.foodPackage', 'payments'])
             ->when($request->filled('date'), fn ($query) => $query->whereHas(
                 'calendar',
                 fn ($calendar) => $calendar->whereDate('slot_date', $validated['date'])

@@ -130,7 +130,7 @@
         <div class="card h-100">
             <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
                 <h2 class="h6 fw-bold text-dark mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-1" aria-hidden="true"></i> Low-Stock Alerts</h2>
-                <a href="{{ route('admin.menu.index', ['type' => 'products', 'stock' => 'low']) }}" class="small fw-semibold text-decoration-none">Manage stock &rarr;</a>
+                <a href="{{ route('admin.menu.index', ['tab' => 'lumpia', 'stock' => 'low']) }}" class="small fw-semibold text-decoration-none">Manage stock &rarr;</a>
             </div>
             <div class="list-group list-group-flush">
                 @forelse($lowStockProducts as $product)

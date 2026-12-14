@@ -1,7 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Manage Reviews')
 @section('content')
-<h1 class="h3 mb-4">Manage Reviews</h1>
+<div class="mb-4">
+    <h1 class="h3 fw-bold text-dark mb-1">Manage Reviews</h1>
+    <p class="text-muted small mb-0">Approve genuine customer feedback before it appears on the public storefront.</p>
+</div>
 <form class="card card-body mb-4" method="GET" action="{{ route('admin.reviews.index') }}" data-autosubmit>
     <div class="row g-2 align-items-end">
         <div class="col-sm-6 col-md-4">
@@ -22,7 +25,11 @@
     </div>
 </form>
 @if($reviews->isEmpty())
-    <div class="alert alert-light border">No reviews found.</div>
+    <div class="card p-5 text-center text-muted">
+        <i class="bi bi-chat-left-heart fs-2 d-block mb-2" aria-hidden="true"></i>
+        <div class="fw-semibold text-dark mb-1">No reviews found</div>
+        <div class="small">Customer reviews matching your filter will appear here for moderation.</div>
+    </div>
 @else
     <div class="row g-3">
         @foreach($reviews as $review)

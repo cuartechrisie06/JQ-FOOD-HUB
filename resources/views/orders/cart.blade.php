@@ -55,7 +55,7 @@
                             @endif
                         </div>
 
-                        <div class="d-flex align-items-center gap-3 ms-auto flex-wrap justify-content-between justify-content-sm-end w-100 w-sm-auto pt-2 pt-sm-0 border-top border-sm-0">
+                        <div class="cart-line-controls d-flex align-items-center gap-3 ms-auto flex-wrap justify-content-between justify-content-sm-end">
                             @php($lineInputId = 'qty-'.substr(md5($item['key']), 0, 10))
                             <form method="POST" action="{{ route('cart.update', $p) }}" data-qty-autosubmit>
                                 @csrf @method('PATCH')

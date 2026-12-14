@@ -21,13 +21,14 @@
 </div>
 <div class="col-md-4">
     <label class="form-label" for="unit">Unit <span class="text-danger">*</span></label>
-    <input id="unit" class="form-control @error('unit') is-invalid @enderror" name="unit" value="{{ old('unit', $product->unit ?? '') }}" placeholder="pack, box" required>
+    <input id="unit" class="form-control @error('unit') is-invalid @enderror" name="unit" value="{{ old('unit', $product->unit ?? '') }}" placeholder="e.g., 10 pcs, 12 pcs, pack" required>
     @error('unit')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 <div class="col-md-4">
     <label class="form-label" for="unit_price">Unit Price (₱) <span class="text-danger">*</span></label>
     <input id="unit_price" type="number" step="0.01" min="0" class="form-control @error('unit_price') is-invalid @enderror" name="unit_price" value="{{ old('unit_price', $product->unit_price ?? '') }}" required>
     @error('unit_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    <div class="form-text">Synced from the first pack option below when tier prices are added.</div>
 </div>
 <div class="col-md-4">
     <label class="form-label" for="stock_qty">Stock Quantity <span class="text-danger">*</span></label>

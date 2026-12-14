@@ -19,15 +19,15 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script type="application/ld+json">
         {!! json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'FoodEstablishment',
+            '@'.'context' => 'https://schema.org',
+            '@'.'type' => 'FoodEstablishment',
             'name' => 'JQ Food Hub',
             'url' => url('/'),
             'image' => asset('images/logo.png'),
             'servesCuisine' => 'Filipino',
             'description' => 'Handmade lumpia, packed meals, and catering packages in Tagum City.',
             'address' => [
-                '@type' => 'PostalAddress',
+                '@'.'type' => 'PostalAddress',
                 'streetAddress' => 'Villa Patricia Subd., Mankilam',
                 'addressLocality' => 'Tagum City',
                 'addressRegion' => 'Davao del Norte',

@@ -85,7 +85,7 @@
                         <i class="bi bi-slash-circle me-1" aria-hidden="true"></i> Currently Unavailable
                     </button>
                 @elseif($role === 'Customer')
-                    <form method="POST" action="{{ route('cart.store', $product) }}" data-once>
+                    <form method="POST" action="{{ route('cart.store', $product) }}" data-once data-option-validate>
                         @csrf
 
                         @if($priceOptions !== [])
@@ -115,7 +115,7 @@
                         @endif
 
                         @if($variantOptions !== [])
-                            <div class="mb-3">
+                            <div class="mb-3" data-required-option-group>
                                 <div class="form-label small fw-bold mb-2">Choose Filling <span class="text-danger">*</span></div>
                                 <div class="option-pills option-pills-lg" role="radiogroup" aria-label="Choose filling">
                                     @foreach($variantOptions as $varIndex => $variant)
@@ -132,6 +132,9 @@
                                             <span>{{ $variant }}</span>
                                         </label>
                                     @endforeach
+                                </div>
+                                <div class="option-validation-msg text-danger small mt-1" hidden role="alert">
+                                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Please choose {{ implode(' or ', $variantOptions) }}.
                                 </div>
                                 @error('variant_option')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>

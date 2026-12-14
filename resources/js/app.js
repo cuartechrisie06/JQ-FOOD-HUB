@@ -50,7 +50,7 @@ function initConfirmAndOnce() {
             return;
         }
 
-        if (form.hasAttribute('data-once')) {
+        if (form.hasAttribute('data-once') && !event.defaultPrevented) {
             setTimeout(() => {
                 form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
                     button.dataset.originalHtml = button.innerHTML;
@@ -711,6 +711,49 @@ function initProductOptionSelectors() {
     });
 
     document.querySelectorAll('input[data-price-option-input]:checked').forEach(syncOption);
+
+    // Inline mobile-friendly validation for required option pill groups (e.g. Chicken / Pork).
+    document.querySelectorAll('form[data-option-validate]').forEach((form) => {
+        form.setAttribute('novalidate', 'novalidate');
+
+        form.addEventListener('submit', (event) => {
+            let firstInvalid = null;
+
+            form.querySelectorAll('[data-required-option-group]').forEach((group) => {
+                const radios = group.querySelectorAll('input[type="radio"][required]');
+                if (!radios.length) return;
+                const checked = Array.from(radios).some((radio) => radio.checked);
+                const pills = group.querySelector('.option-pills');
+                const msg = group.querySelector('.option-validation-msg');
+
+                if (!checked) {
+                    pills?.classList.add('is-invalid-group');
+                    if (msg) msg.hidden = false;
+                    if (!firstInvalid) firstInvalid = group;
+                } else {
+                    pills?.classList.remove('is-invalid-group');
+                    if (msg) msg.hidden = true;
+                }
+            });
+
+            if (firstInvalid) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                firstInvalid.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+                firstInvalid.querySelector('input[type="radio"]')?.focus({ preventScroll: true });
+            }
+        }, true);
+
+        form.addEventListener('change', (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLInputElement) || target.type !== 'radio') return;
+            const group = target.closest('[data-required-option-group]');
+            if (!group) return;
+            group.querySelector('.option-pills')?.classList.remove('is-invalid-group');
+            const msg = group.querySelector('.option-validation-msg');
+            if (msg) msg.hidden = true;
+        });
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
