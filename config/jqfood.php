@@ -24,7 +24,8 @@ return [
     'payments' => [
         'ewallet_name' => env('JQ_EWALLET_NAME', 'GCash'),
         'ewallet_number' => env('JQ_EWALLET_NUMBER'),
-        'ewallet_account_name' => env('JQ_EWALLET_ACCOUNT_NAME'),
+        'ewallet_account_name' => env('JQ_EWALLET_ACCOUNT_NAME', 'CravingsCY'),
+        'ewallet_qr_image' => env('JQ_EWALLET_QR_IMAGE', 'images/gcash-qr.jpg'),
         'bank_name' => env('JQ_BANK_NAME'),
         'bank_account_number' => env('JQ_BANK_ACCOUNT_NUMBER'),
         'bank_account_name' => env('JQ_BANK_ACCOUNT_NAME'),

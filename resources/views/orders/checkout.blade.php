@@ -142,14 +142,12 @@
 
                 {{-- Payment instructions appear for the selected method --}}
                 <div class="alert alert-warning border-0 mt-3 mb-0" data-pay-panel="E-Wallet" hidden role="note">
-                    <div class="fw-bold mb-1"><i class="bi bi-phone me-1" aria-hidden="true"></i> {{ $pay['ewallet_name'] ?? 'E-Wallet' }} payment details</div>
-                    @if(! empty($pay['ewallet_number']))
-                        <div>Number: <strong class="user-select-all">{{ $pay['ewallet_number'] }}</strong></div>
-                        @if(! empty($pay['ewallet_account_name']))<div>Account name: <strong>{{ $pay['ewallet_account_name'] }}</strong></div>@endif
-                        <div class="small mt-1">Keep your reference number; you will need it to confirm payment.</div>
-                    @else
-                        <div class="small">We will confirm your order first. Please keep your payment reference number handy.</div>
-                    @endif
+                    <div class="fw-bold mb-2"><i class="bi bi-phone me-1" aria-hidden="true"></i> {{ $pay['ewallet_name'] ?? 'GCash' }} payment details ({{ $downpayment > 0 ? '50% Down Payment' : 'Full Payment' }})</div>
+                    @include('orders._gcash-qr', [
+                        'pay' => $pay,
+                        'paymentLabel' => $downpayment > 0 ? 'Required 50% down payment' : 'Full payment amount',
+                        'amountToPay' => $amountDueNow,
+                    ])
                 </div>
                 <div class="alert alert-info border-0 mt-3 mb-0" data-pay-panel="Bank Transfer" hidden role="note">
                     <div class="fw-bold mb-1"><i class="bi bi-bank me-1" aria-hidden="true"></i> Bank transfer details</div>

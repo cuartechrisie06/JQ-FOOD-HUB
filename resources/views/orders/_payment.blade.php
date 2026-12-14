@@ -82,13 +82,13 @@
                             <h3 class="h6 fw-bold">How to pay</h3>
                             <div class="small">
                                 <div class="mb-2" data-pay-info="E-Wallet" @if($selectedMethod !== 'E-Wallet') hidden @endif>
-                                    <div class="fw-semibold">{{ $pay['ewallet_name'] ?? 'E-Wallet' }}</div>
-                                    @if(! empty($pay['ewallet_number']))
-                                        <div>Number: <strong class="user-select-all">{{ $pay['ewallet_number'] }}</strong></div>
-                                        @if(! empty($pay['ewallet_account_name']))<div>Account name: <strong>{{ $pay['ewallet_account_name'] }}</strong></div>@endif
-                                    @else
-                                        <div class="text-muted">Payment details will be shared by the shop. Message us on Messenger.</div>
-                                    @endif
+                                    @include('orders._gcash-qr', [
+                                        'pay' => $pay,
+                                        'paymentLabel' => $payment->payment_type,
+                                        'amountToPay' => $payment->amount,
+                                        'orderRef' => $ref,
+                                        'stacked' => true,
+                                    ])
                                 </div>
                                 <div class="mb-2" data-pay-info="Bank Transfer" @if($selectedMethod !== 'Bank Transfer') hidden @endif>
                                     <div class="fw-semibold">{{ $pay['bank_name'] ?? 'Bank Transfer' }}</div>

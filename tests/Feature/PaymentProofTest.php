@@ -208,6 +208,56 @@ class PaymentProofTest extends TestCase
         $this->get('/faq')->assertOk()->assertSee('Frequently Asked Questions');
     }
 
+    public function test_gcash_qr_details_render_for_full_and_downpayment_orders(): void
+    {
+        $category = Category::create(['category_name' => 'Lumpia', 'description' => null]);
+        $product = Product::create([
+            'category_id' => $category->category_id,
+            'product_name' => 'Fresh Lumpia',
+            'description' => null,
+            'unit' => '10 pcs',
+            'unit_price' => 275,
+            'stock_qty' => 50,
+            'lead_time_days' => 1,
+            'image_path' => null,
+            'is_available' => true,
+            'created_at' => now(),
+        ]);
+
+        // Regular (Full Payment) checkout displays GCash QR & account name
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 1]);
+        $this->actingAs($this->customer)
+            ->get(route('checkout.create'))
+            ->assertOk()
+            ->assertSee('images/gcash-qr.jpg')
+            ->assertSee('CravingsCY')
+            ->assertSee('Full Payment');
+
+        // Bulk (50% Down Payment) checkout displays GCash QR & Down Payment label
+        $this->actingAs($this->customer)->post("/cart/{$product->product_id}", ['quantity' => 9]);
+        $this->actingAs($this->customer)
+            ->get(route('checkout.create'))
+            ->assertOk()
+            ->assertSee('images/gcash-qr.jpg')
+            ->assertSee('CravingsCY')
+            ->assertSee('50% Down Payment');
+
+        // Order confirmation & details pages display GCash QR for Down Payment
+        [$downpaymentOrder] = $this->makeOrder('Bulk', 'E-Wallet');
+        $this->actingAs($this->customer)
+            ->get(route('orders.confirmation', $downpaymentOrder))
+            ->assertOk()
+            ->assertSee('images/gcash-qr.jpg')
+            ->assertSee('CravingsCY')
+            ->assertSee('Down Payment');
+
+        $this->actingAs($this->customer)
+            ->get(route('orders.show', $downpaymentOrder))
+            ->assertOk()
+            ->assertSee('images/gcash-qr.jpg')
+            ->assertSee('CravingsCY');
+    }
+
     private function makeUser(string $roleName, string $email): User
     {
         return User::create([
