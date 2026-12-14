@@ -11,9 +11,6 @@
         <a class="btn btn-sm btn-outline-secondary" href="{{ route('menu.index', ['tab' => $tab === 'lumpia' ? 'lumpias' : $tab]) }}" target="_blank" rel="noopener">
             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View Storefront
         </a>
-        <a class="btn btn-sm btn-outline-dark" href="{{ route('admin.categories.index') }}">
-            <i class="bi bi-tags" aria-hidden="true"></i> Categories
-        </a>
         <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#menuCsvImport" aria-expanded="{{ session('import_report') ? 'true' : 'false' }}" aria-controls="menuCsvImport">
             <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Import CSV
         </button>
