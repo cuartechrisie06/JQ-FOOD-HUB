@@ -66,10 +66,10 @@
                     </a>
                 </div>
                 <div class="ratio ratio-16x9 flex-grow-1" style="min-height: 340px;">
-                    <iframe 
-                        src="https://maps.google.com/maps?q=Mankilam%20Tagum%20City&t=&z=14&ie=UTF8&iwloc=&output=embed" 
-                        title="JQ Food Hub Location Map" 
-                        aria-label="JQ Food Hub Location Map"
+                    <iframe
+                        src="https://www.openstreetmap.org/export/embed.html?bbox=125.7760%2C7.4250%2C125.8140%2C7.4500&amp;layer=mapnik&amp;marker=7.4368%2C125.7927"
+                        title="JQ Food Hub Location Map - Mankilam, Tagum City"
+                        aria-label="JQ Food Hub Location Map - Mankilam, Tagum City"
                         style="border:0;"
                         loading="lazy"
                         referrerpolicy="no-referrer-when-downgrade">

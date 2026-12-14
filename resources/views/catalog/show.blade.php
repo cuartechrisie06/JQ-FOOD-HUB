@@ -12,6 +12,9 @@
     $displayPrice = $activePriceEntry ? $activePriceEntry['price'] : (float) $product->unit_price;
     $displayUnit = $activePriceEntry ? $activePriceEntry['label'] : $product->unit;
     $selectedVariant = old('variant_option');
+    $productDesc = $product->description && strcasecmp(trim($product->description), trim($product->product_name)) !== 0
+        ? $product->description
+        : 'Freshly prepared and packaged in our Mankilam kitchen to guarantee great taste and quality.';
 @endphp
 
 <nav aria-label="breadcrumb" class="mb-4">
@@ -53,7 +56,7 @@
                     <span class="text-muted fs-6">/ <span data-option-unit>{{ $displayUnit }}</span></span>
                 </div>
 
-                <p class="text-secondary mb-4">{{ $product->description ?: 'Freshly prepared and packaged to guarantee the best quality and crunch.' }}</p>
+                <p class="text-secondary mb-4">{{ $productDesc }}</p>
 
                 <div class="row g-2 mb-4">
                     <div class="col-sm-6">
@@ -183,6 +186,9 @@
                                     <span class="badge bg-light text-dark border px-3 py-2 fs-6 fw-semibold">{{ $variant }}</span>
                                 @endforeach
                             </div>
+                            @if($role === null)
+                                <div class="form-text mt-2">Sign in to choose {{ implode(' or ', $variantOptions) }} and add to your cart.</div>
+                            @endif
                         </div>
                     @endif
 

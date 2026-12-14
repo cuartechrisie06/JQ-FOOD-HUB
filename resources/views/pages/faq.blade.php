@@ -5,7 +5,7 @@
 @php
     $faqs = [
         'Ordering' => [
-            ['How do I place an order?', 'Create an account or log in, add products from the Lumpias tab of our menu to your cart, then check out. You will choose pickup or delivery, the date and time, and how you want to pay.'],
+            ['How do I place an order?', 'Create an account or log in, add products from the Lumpia tab of our menu to your cart, then check out. You will choose pickup or delivery, the date and time, and how you want to pay.'],
             ['How do I know my order was received?', 'You get a reference number right after checkout (for example JQ-0012). You can follow its status anytime under My Orders, and we email you when it is confirmed.'],
             ['Can I order in bulk or for packed lunches?', 'Yes. Bulk orders and packed lunches need a 50% down payment to secure your slot. The down payment is shown at checkout and on your order page.'],
         ],

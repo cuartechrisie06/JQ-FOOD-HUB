@@ -14,7 +14,7 @@
 <div class="card h-100 card-hover pkg-card {{ $isSelected ? 'border-warning border-2 shadow' : '' }}">
     @if($package->has_image)
         <div class="image-container-overflow bg-light">
-            <img class="product-image" src="{{ $package->image_url }}" data-fallback="{{ asset('images/placeholder-product.svg') }}" alt="{{ $package->package_name }}" loading="lazy" width="600" height="450">
+            <img class="product-image package-image" src="{{ $package->image_url }}" data-fallback="{{ asset('images/placeholder-product.svg') }}" alt="{{ $package->package_name }}" loading="lazy" width="600" height="450">
         </div>
     @endif
     <div class="card-body p-4 d-flex flex-column">

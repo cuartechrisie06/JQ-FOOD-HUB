@@ -129,7 +129,7 @@
                                    class="form-control @error('business_name') is-invalid @enderror"
                                    name="business_name"
                                    value="{{ old('business_name') }}"
-                                   placeholder="Company or organization"
+                                   placeholder="Company / Business"
                                    autocomplete="organization"
                                    maxlength="100"
                                    @if($selectedCustomerType === 'Business') required @endif>
@@ -175,7 +175,7 @@
                                        type="password"
                                        class="form-control"
                                        name="password_confirmation"
-                                       placeholder="Confirm password"
+                                       placeholder="Re-enter password"
                                        autocomplete="new-password"
                                        minlength="8"
                                        required>

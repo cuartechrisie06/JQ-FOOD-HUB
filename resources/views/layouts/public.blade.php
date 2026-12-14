@@ -146,12 +146,12 @@
             </div>
             <div class="col-md-6 col-lg-5 text-md-end">
                 <nav aria-label="Footer" class="d-flex flex-wrap gap-3 justify-content-md-end mb-3">
-                    <a href="{{ route('home') }}" class="footer-link">Home</a>
-                    <a href="{{ route('menu.index') }}" class="footer-link">Menu</a>
-                    <a href="{{ route('reviews') }}" class="footer-link">Reviews</a>
-                    <a href="{{ route('faq') }}" class="footer-link">FAQs</a>
-                    <a href="{{ route('about') }}" class="footer-link">Our Story</a>
-                    <a href="{{ route('contact') }}" class="footer-link">Contact &amp; Location</a>
+                    <a href="{{ route('home') }}" class="footer-link text-nowrap">Home</a>
+                    <a href="{{ route('menu.index') }}" class="footer-link text-nowrap">Menu</a>
+                    <a href="{{ route('reviews') }}" class="footer-link text-nowrap">Reviews</a>
+                    <a href="{{ route('faq') }}" class="footer-link text-nowrap">FAQs</a>
+                    <a href="{{ route('about') }}" class="footer-link text-nowrap">Our Story</a>
+                    <a href="{{ route('contact') }}" class="footer-link text-nowrap">Contact &amp; Location</a>
                 </nav>
                 <div class="d-flex gap-2 justify-content-md-end">
                     <a href="https://www.facebook.com/profile.php?id=100085901478582" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light px-3 rounded-pill d-inline-flex align-items-center gap-2">

@@ -67,7 +67,8 @@
     @if($products->isEmpty())
         <div class="card p-5 text-center"><h2 class="h4">No items found</h2><p class="text-muted mb-0">Try another search or category.</p></div>
     @else
-        <div class="row g-3 g-md-4">@foreach($products as $product)<div class="col-12 col-sm-6 col-md-4 col-lg-3">@include('catalog.card', ['product' => $product])</div>@endforeach</div>
+        @php $productColClass = $products->count() <= 3 ? 'col-12 col-sm-6 col-lg-4' : 'col-12 col-sm-6 col-md-4 col-lg-3'; @endphp
+        <div class="row g-3 g-md-4">@foreach($products as $product)<div class="{{ $productColClass }}">@include('catalog.card', ['product' => $product])</div>@endforeach</div>
         <div class="mt-4 d-flex justify-content-center">{{ $products->links() }}</div>
     @endif
 @else
@@ -79,7 +80,7 @@
             @if($groupName !== '')
                 <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3 {{ $loop->first ? '' : 'mt-5' }}">
                     <h2 class="h5 fw-bold mb-0">{{ $groupName }}</h2>
-                    <span class="small text-muted">{{ $group->count() }} {{ \Illuminate\Support\Str::plural('choice', $group->count()) }}</span>
+                    <span class="small text-muted text-nowrap flex-shrink-0">{{ $group->count() }} {{ \Illuminate\Support\Str::plural('choice', $group->count()) }}</span>
                 </div>
             @endif
             <div class="row g-4">

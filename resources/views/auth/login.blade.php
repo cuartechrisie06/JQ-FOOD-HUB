@@ -82,7 +82,7 @@
 
                 <div class="text-center pt-2 border-top">
                     <span class="small text-muted">Don't have an account yet?</span>
-                    <a class="small fw-bold text-danger text-decoration-none ms-1" href="{{ route('register') }}">Create an account</a>
+                    <a class="small fw-bold text-danger text-decoration-none text-nowrap ms-1" href="{{ route('register') }}">Create an account</a>
                 </div>
             </form>
         </div>

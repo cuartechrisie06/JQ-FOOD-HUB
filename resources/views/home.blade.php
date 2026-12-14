@@ -24,7 +24,7 @@
                 Handmade lumpia rolls, packed meals, and full-service catering packages for family meals, birthdays, meetings, and gatherings across Davao Region.
             </p>
             <div class="d-flex flex-wrap gap-3">
-                <a class="btn btn-jq btn-lg px-4" href="{{ route('products.index') }}">
+                <a class="btn btn-jq btn-lg px-4" href="{{ route('menu.index', ['tab' => 'lumpias']) }}">
                     <i class="bi bi-bag-check-fill" aria-hidden="true"></i> Order Fresh Lumpia
                 </a>
                 <a class="btn btn-jq-dark btn-lg px-4" href="{{ route('menu.index', ['tab' => 'packages']) }}">
@@ -55,7 +55,12 @@
                         <h2 class="h5 fw-bold mb-1">
                             <a href="{{ route('products.show', $spotlight) }}" class="text-dark text-decoration-none stretched-link">{{ $spotlight->product_name }}</a>
                         </h2>
-                        <p class="text-muted small mb-3">{{ Str::limit($spotlight->description ?: 'Crispy, flavorful, and rolled fresh in our Mankilam kitchen.', 90) }}</p>
+                        @php
+                            $spotlightDesc = $spotlight->description && strcasecmp(trim($spotlight->description), trim($spotlight->product_name)) !== 0
+                                ? $spotlight->description
+                                : 'Crispy, flavorful, and rolled fresh in our Mankilam kitchen.';
+                        @endphp
+                        <p class="text-muted small mb-3">{{ Str::limit($spotlightDesc, 90) }}</p>
                         <div class="fs-5 fw-extrabold text-danger">
                             ₱{{ number_format($spotlightPrice, 2) }} <span class="fs-6 fw-normal text-muted">/ {{ $spotlightUnit }}</span>
                         </div>
@@ -121,9 +126,10 @@
             <p class="text-muted small mb-0">Check back soon for freshly rolled batches.</p>
         </div>
     @else
+        @php $bestSellerColClass = $bestSellers->count() <= 3 ? 'col-12 col-sm-6 col-lg-4' : 'col-12 col-sm-6 col-md-4 col-lg-3'; @endphp
         <div class="row g-3 g-md-4">
             @foreach($bestSellers as $product)
-                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <div class="{{ $bestSellerColClass }}">
                     @include('catalog.card', ['product' => $product])
                 </div>
             @endforeach
